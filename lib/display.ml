@@ -17,6 +17,19 @@ let texture name =
 let draw_sprite name x y =
   draw_texture (texture name) (int_of_float x) (int_of_float y) Color.white
 
+(* Every animation runs at 12 frames a second. [frame ~count] is the current
+   frame of an animation with [count] images, from 1. *)
+let frame ~count = (int_of_float (get_time () *. 12.) mod count) + 1
+
+(* [draw_on_line name x cy] draws [name] with its left edge at [x], centered
+   up and down on the line [cy]. *)
+let draw_on_line name x cy =
+  draw_sprite name x (cy -. (float_of_int (Texture.height (texture name)) /. 2.))
+
+(* The same, with the image's right edge at [x]. *)
+let draw_on_line_right name x cy =
+  draw_on_line name (x -. float_of_int (Texture.width (texture name))) cy
+
 let init () =
   init_window
     (int_of_float World.screen_width)
@@ -33,10 +46,17 @@ let draw_background ~offset =
   draw_sprite "background_lab/background" (-.offset) 0.;
   draw_sprite "background_lab/background" (World.screen_width -. offset) 0.
 
-(* The camel sprite is 120 px wide with the hitbox starting 40 px in. *)
-let draw_player p =
+(* The camel sprites line up with her hitbox. Her jets fire while she is off
+   the floor. *)
+let draw_camel folder p =
   let x, y, _, _ = Player.hitbox p in
-  draw_sprite "camel_gun/camel_idle" (x -. 40.) y
+  let name =
+    if Player.on_floor p then "camel_idle"
+    else Printf.sprintf "camel_fly_%d" (frame ~count:3)
+  in
+  draw_sprite (folder ^ "/" ^ name) x y
+
+let draw_player p = draw_camel "camel_gun" p
 
 let draw_obstacle o =
   match Obstacles.kind o with
@@ -45,7 +65,8 @@ let draw_obstacle o =
       | Some ((x1, y1), (x2, y2)) ->
           (* The 48 px beam tile repeated from end to end, turned to the beam's
              angle, with a 72 px node centered on each end. *)
-          let tile = texture "lasers_zapper/beam_tile_h_1" in
+          let k = frame ~count:2 in
+          let tile = texture (Printf.sprintf "lasers_zapper/beam_tile_h_%d" k) in
           let len = Float.hypot (x2 -. x1) (y2 -. y1) in
           let angle = Float.atan2 (y2 -. y1) (x2 -. x1) *. 180. /. Float.pi in
           let rec draw_tiles start =
@@ -64,22 +85,35 @@ let draw_obstacle o =
             end
           in
           draw_tiles 0.;
-          let node = "lasers_zapper/node_1" in
+          let node = Printf.sprintf "lasers_zapper/node_%d" k in
           draw_sprite node (x1 -. 36.) (y1 -. 36.);
           draw_sprite node (x2 -. 36.) (y2 -. 36.)
       | None -> ())
   | Obstacles.Missile -> (
       match Obstacles.missile_position o with
       | Some (x, y) ->
-          draw_sprite "missiles_color/missile_1" x y
+          (* smoke puffs trail behind the flame *)
+          let cy = y +. (Obstacles.missile_height /. 2.) in
+          let tail = x +. Obstacles.missile_width in
+          draw_on_line "missiles_color/smoke_small" tail cy;
+          draw_on_line "missiles_color/smoke_small" (tail +. 24.) cy;
+          draw_sprite
+            (Printf.sprintf "missiles_color/missile_%d" (frame ~count:2))
+            x y
       | None -> ())
-  | Obstacles.Missile_warning _ -> (
-      (* The "!" sign sits at the right end of the missile's box. *)
+  | Obstacles.Missile_warning { time_left } -> (
+      (* A blinking "!" first, then the spiky badge right before the missile
+         fires, at the right end of the missile's box. *)
       match Obstacles.missile_position o with
       | Some (x, y) ->
           let right = x +. Obstacles.missile_width in
           let cy = y +. (Obstacles.missile_height /. 2.) in
-          draw_sprite "missiles_color/warning_far" (right -. 48.) (cy -. 20.)
+          (* on for 2 frames, off for 2 *)
+          if time_left > Obstacles.warning_time /. 2. then begin
+            if frame ~count:4 <= 2 then
+              draw_on_line_right "missiles_color/warning_far" right cy
+          end
+          else draw_on_line_right "missiles_color/warning_close" right cy
       | None -> ())
 
 (* A coin spins through four sprites, one per spin frame. *)
@@ -98,10 +132,8 @@ let draw_letter l =
     ("letters_hump/letter_" ^ Hump.to_string (Hump.letter l))
     (x -. 30.) (y -. 42.)
 
-(* The silver suit sprite covers the plain camel. *)
-let draw_suit p =
-  let x, y, _, _ = Player.hitbox p in
-  draw_sprite "camel_suit/camel_idle" (x -. 40.) y
+(* The silver suit sprites cover the plain camel. *)
+let draw_suit p = draw_camel "camel_suit" p
 
 (* The HUMP pieces snap together every 33 px, blue once collected. *)
 let draw_hump prog ~suit =
