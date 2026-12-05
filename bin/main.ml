@@ -91,7 +91,10 @@ let main () =
     (match Game.status !game with
      | Game.Running -> ()
      | Game.Game_over ->
-         Display.draw_game_over_overlay ();
+         (* The score is the distance plus one point per coin. *)
+         let distance = World.distance current_world in
+         Display.draw_game_over_overlay ~distance
+           ~coins:(Game.score !game - int_of_float distance);
          Display.draw_leaderboard !leaderboard;
          Display.draw_restart_prompt ());
 

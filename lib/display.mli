@@ -41,7 +41,7 @@ val draw_stats : distance:float -> score:int -> unit
 (** Draws the current distance and coin score. *)
 
 val draw_leaderboard : Leaderboard.t -> unit
-(** Displays a player's run history, ranked by score, and their personal best. *)
+(** Displays the top 5 runs, ranked by score, with their dates. *)
 
 val present : unit -> unit
 (** Shows the completed frame. *)
@@ -50,5 +50,6 @@ val close : unit -> unit
 (** Closes the game window. *)
 
 
-val draw_game_over_overlay : unit -> unit
+val draw_game_over_overlay : distance:float -> coins:int -> unit
+(** Darkens the screen and shows the distance flown and the coins collected. *)
 val draw_restart_prompt : unit -> unit

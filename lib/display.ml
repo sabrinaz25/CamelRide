@@ -156,53 +156,91 @@ let draw_stats ~distance ~score =
     (Printf.sprintf "SCORE %d" score)
     20 50 24 Color.white
 
-(* Darken the gameplay screen when the player loses. *)
-let draw_game_over_overlay () =
+(* The end screen is a column of pieces stacked from the top, [gap] px apart.
+   The column is as wide as the row images and centered on screen. Text is
+   [text_size] px tall and sits [pad] px in from a panel's edges. *)
+let gap = 10
+let pad = 24
+let text_size = 30
+let dim = Color.create 14 16 30 205
+let gray_text = Color.create 176 186 212 255
+let gold_text = Color.create 255 214 36 255
+
+let width name = Texture.width (texture name)
+let height name = Texture.height (texture name)
+let column_x () = (int_of_float World.screen_width - width "end_screen/row") / 2
+
+(* The top of each piece, from the top of the screen down. *)
+let you_flew_y = 2 * gap
+let distance_y = you_flew_y + text_size + gap
+let collected_y = distance_y + (2 * text_size) + gap
+let coins_y = collected_y + text_size + gap
+let header_y () = coins_y + height "end_screen/panel_coins" + gap
+let row_y index = header_y () + ((index + 1) * (height "end_screen/row" + gap))
+
+(* [text_top name y] is where text goes to sit in the middle of image [name]
+   drawn at [y]. *)
+let text_top name y = y + ((height name - text_size) / 2)
+
+let draw_centered text y size color =
+  let w = measure_text text size in
+  draw_text text ((int_of_float World.screen_width - w) / 2) y size color
+
+(* Darken the gameplay screen when the player loses and show how far she flew
+   and how many coins she collected. *)
+let draw_game_over_overlay ~distance ~coins =
   draw_rectangle
     0 0
     (int_of_float World.screen_width)
     (int_of_float World.screen_height)
-    (Color.create 0 0 0 150);
+    dim;
 
-  draw_text "GAME OVER" 350 45 40 Color.red
+  draw_centered "YOU FLEW" you_flew_y text_size Color.white;
+  draw_centered (Printf.sprintf "%.0fM" distance) distance_y (2 * text_size)
+    gold_text;
+  draw_centered "AND COLLECTED" collected_y text_size Color.white;
 
+  (* the coins panel: label on the left, count and coin icon on the right *)
+  let panel = "end_screen/panel_coins" and icon = "end_screen/coin_icon" in
+  let x = column_x () and y = text_top panel coins_y in
+  draw_sprite panel (float_of_int x) (float_of_int coins_y);
+  draw_text "COINS :" (x + pad) y text_size gray_text;
+  let icon_x = x + width panel - pad - width icon in
+  draw_sprite icon (float_of_int icon_x)
+    (float_of_int (coins_y + ((height panel - height icon) / 2)));
+  let n = string_of_int coins in
+  draw_text n (icon_x - pad - measure_text n text_size) y text_size gold_text
+
+(* One leaderboard row: rank and score on the left, date on the right. *)
+let draw_row_text ~y ~color rank score date =
+  let x = column_x () and y = text_top "end_screen/row" y in
+  draw_text rank (x + pad) y text_size color;
+  draw_text score (x + (4 * pad)) y text_size color;
+  draw_text date
+    (x + width "end_screen/row" - pad - measure_text date text_size)
+    y text_size gray_text
+
+(* The top 5 runs below the coins panel. *)
 let draw_leaderboard leaderboard =
-  draw_text "PERSONAL LEADERBOARD" 300 115 30 Color.black;
+  let x = float_of_int (column_x ()) in
+  draw_sprite "end_screen/row_header" x (float_of_int (header_y ()));
+  draw_row_text ~y:(header_y ()) ~color:gray_text "#" "SCORE" "DATE";
 
-  (match Leaderboard.personal_best leaderboard with
-   | Some best ->
-       draw_text
-         (Printf.sprintf "PERSONAL BEST: %.0f" best)
-         300 165 22 Color.black
-   | None ->
-       draw_text
-         "PERSONAL BEST: No runs yet"
-         300 165 22 Color.black);
+  Leaderboard.player_scores leaderboard
+  |> List.mapi (fun index run -> (index, run))
+  |> List.filter (fun (index, _) -> index < 5)
+  |> List.iter (fun (index, run) ->
+       let y = row_y index in
+       draw_sprite "end_screen/row" x (float_of_int y);
+       draw_row_text ~y ~color:Color.white
+         (string_of_int (index + 1))
+         (Printf.sprintf "%.0f" run.Leaderboard.score)
+         run.Leaderboard.date)
 
-  let scores = Leaderboard.player_scores leaderboard in
-
-  draw_text "RUN HISTORY" 300 220 22 Color.black;
-
-  if scores = [] then
-    draw_text "No completed runs yet!" 300 260 20 Color.black
-  else
-    scores
-    |> List.mapi (fun index run -> (index, run))
-    |> List.filter (fun (index, _) -> index < 5)
-    |> List.iter (fun (index, run) ->
-         let y = 260 + (index * 32) in
-         draw_text
-           (Printf.sprintf
-              "%d. Score: %.0f    Date: %s"
-              (index + 1)
-              run.Leaderboard.score
-              run.Leaderboard.date)
-           300 y 18 Color.black)
-
+(* Below the fifth row. On for half a second (6 frames), off for half. *)
 let draw_restart_prompt () =
-  draw_text
-    "Press R to restart"
-    390 570 20 Color.black
+  if frame ~count:12 <= 6 then
+    draw_centered "PRESS R TO RESTART" (row_y 5) text_size gray_text
 
 let present () =
   end_drawing ()
