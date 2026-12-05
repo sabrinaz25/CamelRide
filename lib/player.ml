@@ -16,8 +16,8 @@ let gravity = 1500.
 let thrust = 3000.
 let max_rise = 450.
 let max_fall = 650.
-let width = 40.
-let height = 40.
+let width = 80.
+let height = 80.
 
 (* [clamp lo hi v] is [v] limited to the range [lo, hi]. *)
 let clamp lo hi v = Float.max lo (Float.min hi v)

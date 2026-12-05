@@ -76,10 +76,10 @@ let missiles_after = 3000.
 let missile_growth = 30000.
 let max_extra_weight = 6.
 let max_wave = 6
-let coin_radius = 12.
+let coin_radius = 18.
 let coin_spacing = 40.
 let coin_rush_after = 2000.
-let letter_size = 44.
+let letter_size = 66.
 let first_letter = 5000. (* about 20 seconds into a run *)
 let letter_clearance = 300. (* empty pixels on each side of a letter *)
 

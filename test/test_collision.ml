@@ -7,8 +7,8 @@ open Camelride
    follows the same pattern which is to make a player, make some obstacles,
    call [check], and see whether the player survived. *)
 
-(* A camel standing on the floor at x = 200. Its hitbox is the 40x40 square
-   with top-left corner (200, 560). *)
+(* A camel standing on the floor at x = 200. Its hitbox is the 80x80 square
+   with top-left corner (200, 520). *)
 let player = Player.create ~x:200. ~ceiling:60. ~floor:600.
 
 (* [scroll o] is obstacle [o] after moving left 800 pixels, which puts an

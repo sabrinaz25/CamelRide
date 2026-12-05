@@ -28,9 +28,9 @@ type kind =
 
 (* Tunable constants. [tracking_speed] is below the camel's top speeds so the
    player can outrun a warning. *)
-let beam_thickness = 16.
-let missile_width = 60.
-let missile_height = 24.
+let beam_thickness = 24.
+let missile_width = 90.
+let missile_height = 36.
 let warning_time = 1.5
 let tracking_speed = 250.
 let missile_speed = 400.

@@ -2,7 +2,7 @@ open OUnit2
 open Camelride
 
 (* Expected values below are worked out by hand from the constants in
-   obstacles.ml: beam_thickness = 16, missile 60x24, warning_time = 1.5,
+   obstacles.ml: beam_thickness = 24, missile 90x36, warning_time = 1.5,
    tracking_speed = 250, missile_speed = 400, and World.screen_width = 1000. *)
 
 let eps = 1e-6
@@ -42,22 +42,22 @@ let beam_tests =
   [
     ( "vertical beam starts at the right edge with y as its top" >:: fun _ ->
       assert_rects "hitbox"
-        [ (1000., 100., 16., 200.) ]
+        [ (1000., 100., 24., 200.) ]
         (Obstacles.hitbox (beam Vertical)) );
     ( "horizontal beam is length wide and thickness tall" >:: fun _ ->
       assert_rects "hitbox"
-        [ (1000., 100., 200., 16.) ]
+        [ (1000., 100., 200., 24.) ]
         (Obstacles.hitbox (beam Horizontal)) );
     ( "beam scrolls left at world speed and ignores target_y" >:: fun _ ->
       let b = step ~speed:300. ~target_y:500. ~dt:0.5 (beam Vertical) in
-      assert_rects "hitbox" [ (850., 100., 16., 200.) ] (Obstacles.hitbox b) );
+      assert_rects "hitbox" [ (850., 100., 24., 200.) ] (Obstacles.hitbox b) );
     ( "beam kind and no missile position" >:: fun _ ->
       let b = beam Horizontal in
       assert_equal Obstacles.Beam (Obstacles.kind b);
       assert_equal None (Obstacles.missile_position b) );
     ( "vertical beam ends run down its middle" >:: fun _ ->
       assert_equal
-        (Some ((1008., 100.), (1008., 300.)))
+        (Some ((1012., 100.), (1012., 300.)))
         (Obstacles.beam_ends (beam Vertical)) );
     ( "diagonal up beam goes from bottom-left to top-right" >:: fun _ ->
       (* extent = 200 / sqrt 2 *)
@@ -85,25 +85,25 @@ let beam_tests =
       let centers =
         List.map (fun (x, y, w, h) -> (x +. (w /. 2.), y +. (h /. 2.))) squares
       in
-      (* 200 / 16 = 12.5, rounded up to 13 steps, so 14 squares *)
-      assert_equal ~printer:string_of_int 14 (List.length squares);
+      (* 200 / 24 = 8.33, rounded up to 9 steps, so 10 squares *)
+      assert_equal ~printer:string_of_int 10 (List.length squares);
       List.iter
         (fun (_, _, w, h) ->
-          assert_float "square width" 16. w;
-          assert_float "square height" 16. h)
+          assert_float "square width" 24. w;
+          assert_float "square height" 24. h)
         squares;
       (* Every center lies on the line y - 100 = x - 1000. *)
       List.iter
         (fun (cx, cy) ->
           assert_float "center on line" (cx -. 1000.) (cy -. 100.))
         centers;
-      let first = List.hd centers and last = List.nth centers 13 in
+      let first = List.hd centers and last = List.nth centers 9 in
       assert_float "first x" 1000. (fst first);
       assert_float "last x" (1000. +. (200. /. Float.sqrt 2.)) (fst last);
       let rec check_gaps = function
         | (x1, y1) :: ((x2, y2) :: _ as rest) ->
             assert_bool "neighbors at most one thickness apart"
-              (Float.hypot (x2 -. x1) (y2 -. y1) <= 16. +. eps);
+              (Float.hypot (x2 -. x1) (y2 -. y1) <= 24. +. eps);
             check_gaps rest
         | _ -> ()
       in
@@ -120,17 +120,17 @@ let missile_tests =
       assert_rects "hitbox" [] (Obstacles.hitbox m);
       assert_equal None (Obstacles.beam_ends m) );
     ( "warning sign sits at the right edge, centered on y" >:: fun _ ->
-      (* x = 1000 - 60 - 10 padding, y = 300 - 24 / 2 *)
+      (* x = 1000 - 90 - 10 padding, y = 300 - 36 / 2 *)
       assert_equal
-        (Some (930., 288.))
+        (Some (900., 282.))
         (Obstacles.missile_position (missile 300.)) );
     ( "warning moves toward target at tracking speed" >:: fun _ ->
       (* 250 px/s for 0.1 s = 25 px up, so the center goes 300 -> 275 *)
       let m = step ~target_y:0. ~dt:0.1 (missile 300.) in
-      assert_equal (Some (930., 263.)) (Obstacles.missile_position m) );
+      assert_equal (Some (900., 257.)) (Obstacles.missile_position m) );
     ( "warning stops at the target instead of overshooting" >:: fun _ ->
       let m = step ~target_y:290. ~dt:0.1 (missile 300.) in
-      assert_equal (Some (930., 278.)) (Obstacles.missile_position m) );
+      assert_equal (Some (900., 272.)) (Obstacles.missile_position m) );
     ( "warning counts down and stays dangerous-free" >:: fun _ ->
       let m = step ~dt:1.0 (missile 300.) in
       assert_bool "still a warning" (is_warning m);
@@ -139,12 +139,12 @@ let missile_tests =
     ( "missile fires when warning runs out" >:: fun _ ->
       let m = step ~target_y:300. ~dt:1.5 (missile 300.) in
       assert_equal Obstacles.Missile (Obstacles.kind m);
-      assert_rects "hitbox" [ (1000., 288., 60., 24.) ] (Obstacles.hitbox m) );
+      assert_rects "hitbox" [ (1000., 282., 90., 36.) ] (Obstacles.hitbox m) );
     ( "fired missile flies faster than the world and stops tracking" >:: fun _ ->
       let fired = step ~target_y:300. ~dt:1.5 (missile 300.) in
       (* (300 + 400) px/s for 0.5 s = 350 px left; target_y no longer matters *)
       let m = step ~speed:300. ~target_y:0. ~dt:0.5 fired in
-      assert_rects "hitbox" [ (650., 288., 60., 24.) ] (Obstacles.hitbox m) );
+      assert_rects "hitbox" [ (650., 282., 90., 36.) ] (Obstacles.hitbox m) );
   ]
 
 let offscreen_tests =
@@ -168,10 +168,10 @@ let offscreen_tests =
         Obstacles.update_all [ far; wide; m ] ~speed:1000. ~target_y:300.
           ~dt:1.1
       in
-      (* far: 1000 - 1100 + 16 < 0, removed. wide: x = -100, still visible. *)
+      (* far: 1000 - 1100 + 24 < 0, removed. wide: x = -100, still visible. *)
       assert_equal ~printer:string_of_int 2 (List.length result);
       assert_rects "wide beam first"
-        [ (-100., 400., 3000., 16.) ]
+        [ (-100., 400., 3000., 24.) ]
         (Obstacles.hitbox (List.hd result));
       assert_bool "missile second" (is_warning (List.nth result 1)) );
   ]
