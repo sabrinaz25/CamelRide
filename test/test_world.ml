@@ -60,6 +60,38 @@ let world_tests =
                    | World.Beam _ | World.Coin _ | World.Letter _ -> ())
                  spawns)
              seeds );
+         ( "missile waves grow as the run goes on" >:: fun _ ->
+           (* Missiles in one wave appear 0.6 seconds apart, and waves are
+              more than a second apart, so missiles less than 0.8 seconds
+              apart belong to the same wave. Early waves have two missiles;
+              late in a long run, waves of four or more appear. *)
+           let waves seed =
+             let rec go w frame last acc =
+               if frame = 240 * 60 then List.rev acc
+               else
+                 let w, spawns = World.advance w ~dt:(1. /. 60.) in
+                 let t = float_of_int frame /. 60. in
+                 let missile =
+                   List.exists
+                     (function World.Missile _ -> true | _ -> false)
+                     spawns
+                 in
+                 if not missile then go w (frame + 1) last acc
+                 else
+                   match acc with
+                   | (start, n) :: rest when t -. last < 0.8 ->
+                       go w (frame + 1) t ((start, n + 1) :: rest)
+                   | _ -> go w (frame + 1) t ((t, 1) :: acc)
+             in
+             go (World.init ~seed) 0 neg_infinity []
+           in
+           let all = List.concat_map waves [ 1; 2; 3 ] in
+           List.iter
+             (fun (start, n) ->
+               if start < 60. then assert_bool "early wave too big" (n <= 2))
+             all;
+           assert_bool "no big waves late"
+             (List.exists (fun (start, n) -> start > 180. && n >= 4) all) );
          ( "every orientation appears in a long run" >:: fun _ ->
            let _, spawns = run (World.init ~seed:3) 20_000 0.016 in
            let has o =

@@ -68,6 +68,14 @@ let zigzag_after = 1500.
 let slant_after = 2000.
 let corridor_after = 3000.
 let missiles_after = 3000.
+
+(* Missiles keep getting more frequent the farther a run goes, even after the
+   speed stops increasing: every [missile_growth] pixels past
+   [missiles_after], missile waves get more likely and can hold one more
+   missile, up to the caps below. *)
+let missile_growth = 30000.
+let max_extra_weight = 6.
+let max_wave = 6
 let coin_radius = 12.
 let coin_spacing = 40.
 let coin_rush_after = 2000.
@@ -188,9 +196,15 @@ let corridor rng ~sec ~d =
     ],
     length +. sec 0.9 )
 
-(* Two or three missiles in a row, three only when the run is fast. *)
-let missile_wave rng ~sec ~d =
-  let n = 2 + Random.State.int rng (if d > 0.5 then 2 else 1) in
+(* How far past [missiles_after] the run is, in units of [missile_growth] *)
+let missile_progress distance =
+  Float.max 0. ((distance -. missiles_after) /. missile_growth)
+
+(* Two or more missiles in a row. Early waves have two; the longest possible
+   wave grows by one every [missile_growth] pixels, up to [max_wave]. *)
+let missile_wave ~distance rng ~sec ~d:_ =
+  let longest = min max_wave (2 + int_of_float (missile_progress distance)) in
+  let n = 2 + Random.State.int rng (longest - 1) in
   let spacing = sec 0.6 in
   let pieces =
     List.init n (fun i ->
@@ -280,7 +294,10 @@ let pick_pattern rng ~distance ~speed =
       (unlocked zigzag_after (1. +. (2. *. d)), zigzag);
       (unlocked slant_after (1. +. (1.5 *. d)), slant);
       (unlocked corridor_after (0.5 +. (2. *. d)), corridor);
-      (unlocked missiles_after (1. +. (2. *. d)), missile_wave);
+      ( unlocked missiles_after
+          (1. +. (2. *. d)
+          +. Float.min max_extra_weight (missile_progress distance)),
+        missile_wave ~distance );
     ]
   in
   let total = List.fold_left (fun acc (w, _) -> acc +. w) 0. options in
