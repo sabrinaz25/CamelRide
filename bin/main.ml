@@ -35,8 +35,15 @@ let main () =
       (* Start drawing this frame. *)
       Display.clear ();
 
-      (* Draw player. *)
-      Display.draw_player (Game.player updated_game);
+      (* Draw player, blinking during the grace period after the HUMP suit
+         breaks, with a blue outline while she wears the suit. *)
+      let blink_off =
+        Game.invulnerable updated_game
+        && int_of_float (get_time () *. 10.) mod 2 = 0
+      in
+      if not blink_off then Display.draw_player (Game.player updated_game);
+      if Game.has_suit updated_game then
+        Display.draw_suit (Game.player updated_game);
 
       (* Draw all active obstacles. *)
       List.iter
@@ -45,6 +52,12 @@ let main () =
 
       (* Draw all coins. *)
       List.iter Display.draw_coin (Game.coins updated_game);
+
+      (* Draw HUMP letters on screen and the mission progress. *)
+      List.iter Display.draw_letter (Game.letters updated_game);
+      Display.draw_hump
+        (Game.hump_progress updated_game)
+        ~suit:(Game.has_suit updated_game);
 
       (* Draw distance, speed, and score. *)
       let current_world = Game.world updated_game in

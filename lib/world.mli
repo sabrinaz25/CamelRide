@@ -6,8 +6,15 @@ type orientation =
   | Diagonal_up
   | Diagonal_down
 
+(** The four letters of the HUMP mission, collected in any order. *)
+type letter =
+  | H
+  | U
+  | M
+  | P
+
 (** Something new to create at the right edge of the screen: a beam or missile
-    for [Obstacles], or a coin for [Coins]. *)
+    for [Obstacles], a coin for [Coins], or a HUMP letter for [Hump]. *)
 type spawn =
   | Beam of {
       y : float;  (** highest point of the beam *)
@@ -16,6 +23,10 @@ type spawn =
     }
   | Missile of { y : float  (** height the warning first appears at *) }
   | Coin of { y : float  (** height of the coin's center *) }
+  | Letter of {
+      y : float;  (** height of the letter's center *)
+      letter : letter;
+    }
 
 type t
 (** Abstract type of world *)
@@ -28,6 +39,9 @@ val screen_height : float
 
 val coin_radius : float
 (** The radius of a coin, in pixels *)
+
+val letter_size : float
+(** The width and height of a HUMP letter pickup, in pixels *)
 
 val init : seed:int -> t
 (** [init ~seed] initializes the world with a given random seed. The same seed

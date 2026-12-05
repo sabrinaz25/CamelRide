@@ -38,7 +38,8 @@ val missile_speed : float
 val of_spawn : World.spawn -> t
 (** [of_spawn s] creates the obstacle described by [s] just off the right edge
     of the screen. Beams can be vertical, horizontal, or diagonal.
-    Raises: [Invalid_argument] if [s] is a coin; use [Coins.of_spawn]. *)
+    Raises: [Invalid_argument] if [s] is a coin or a letter; use
+    [Coins.of_spawn] or [Hump.of_spawn]. *)
 
 val update : t -> speed:float -> target_y:float -> dt:float -> t
 (** [update o ~speed ~target_y ~dt] moves [o] forward by [dt] seconds while the
