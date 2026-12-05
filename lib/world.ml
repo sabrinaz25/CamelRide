@@ -101,20 +101,19 @@ let single rng ~sec ~d =
     beam_width length orientation
     +. sec (rand rng (1.6 -. (0.7 *. d)) (2.1 -. (0.7 *. d))) )
 
-(* Vertical beams alternating ceiling and floor. They overlap in height, so the
-   player has to move up and down between them. *)
+(* A run of vertical beams, each with its own random length, height, and gap
+   before the next, so the player has to weave up and down between them. *)
 let zigzag rng ~sec ~d =
-  let n = 3 + Random.State.int rng 3 in
-  let length = 300. in
-  let spacing = sec (1.1 -. (0.3 *. d)) in
-  let pieces =
-    List.init n (fun i ->
-        let y =
-          if i mod 2 = 0 then margin else screen_height -. margin -. length
-        in
-        (float_of_int i *. spacing, Beam { y; length; orientation = Vertical }))
+  let n = 2 + Random.State.int rng 3 in
+  let rec build i at acc =
+    if i = n then (List.rev acc, at +. sec 0.8)
+    else
+      let length = rand rng 180. 320. in
+      let beam = random_beam rng ~length Vertical in
+      let gap = sec (rand rng (0.9 -. (0.3 *. d)) (1.4 -. (0.3 *. d))) in
+      build (i + 1) (at +. gap) ((at, beam) :: acc)
   in
-  (pieces, (float_of_int n *. spacing) +. sec 0.8)
+  build 0 0. []
 
 (* Diagonal beams alternating up and down slopes. *)
 let slant rng ~sec ~d =
