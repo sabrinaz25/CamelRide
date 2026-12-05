@@ -1,8 +1,8 @@
 
 (** Drawing the game on screen with the OCaml [Raylib] library.
 
-    This first version is intentionally plain with a white background, solid black
-    shapes, and black text while the rest of the game is being built. Each frame,
+    Sprites are loaded from the [assets] folder the first time they are drawn,
+    so the game must be started from the project root. Each frame,
     the game loop calls [clear], the draw functions for whatever is on screen,
     then [present] to show the finished frame. *)
 
@@ -13,26 +13,24 @@ val clear : unit -> unit
 (** Fills the whole window with white. *)
 
 val draw_player : Player.t -> unit
-(** Draws the camel using its hitbox. *)
+(** Draws the camel on her jet board at her hitbox. *)
 
 val draw_obstacle : Obstacles.t -> unit
 (** Draws beams, missiles, and missile warnings. *)
 
 val draw_coin : Coins.t -> unit
-(** [draw_coin c] draws [c] on its current spin frame ([Coins.frame]): a gold
-    circle with an orange outline, a narrower ellipse, a thin orange bar seen
-    edge-on, then the narrower ellipse again. *)
+(** [draw_coin c] draws [c] on its current spin frame ([Coins.frame]). *)
 
 val draw_letter : Hump.pickup -> unit
-(** [draw_letter l] draws [l] as a purple square with its letter in white. *)
+(** [draw_letter l] draws [l] as a blue puzzle piece. *)
 
 val draw_suit : Player.t -> unit
-(** [draw_suit p] draws a thick blue outline around the camel to show she is
-    wearing the HUMP suit. Call after [draw_player]. *)
+(** [draw_suit p] draws the camel in the silver HUMP suit. Call after
+    [draw_player]. *)
 
 val draw_hump : Hump.progress -> suit:bool -> unit
 (** [draw_hump prog ~suit] draws H U M P in the top-right corner, with the
-    collected letters in purple and the rest in light gray, and "SUIT ON" below
+    collected letters in blue and the rest in gray, and "SUIT ON" below
     them while [suit] is [true]. *)
 
 val draw_stats : distance:float -> speed:float -> score:int -> unit

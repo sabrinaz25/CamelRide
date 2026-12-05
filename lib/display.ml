@@ -3,6 +3,20 @@
 
 open Raylib
 
+(* Sprites from the assets folder, loaded the first time they are used. *)
+let textures : (string, Texture.t) Hashtbl.t = Hashtbl.create 64
+
+let texture name =
+  match Hashtbl.find_opt textures name with
+  | Some t -> t
+  | None ->
+      let t = load_texture ("assets/" ^ name ^ ".png") in
+      Hashtbl.replace textures name t;
+      t
+
+let draw_sprite name x y =
+  draw_texture (texture name) (int_of_float x) (int_of_float y) Color.white
+
 let init () =
   init_window
     (int_of_float World.screen_width)
@@ -14,102 +28,88 @@ let clear () =
   begin_drawing ();
   clear_background Color.white
 
+(* The camel sprite is 120 px wide with the hitbox starting 40 px in. *)
 let draw_player p =
-  let x, y, w, h = Player.hitbox p in
-  draw_rectangle
-    (int_of_float x)
-    (int_of_float y)
-    (int_of_float w)
-    (int_of_float h)
-    Color.black
+  let x, y, _, _ = Player.hitbox p in
+  draw_sprite "camel_gun/camel_idle" (x -. 40.) y
 
 let draw_obstacle o =
   match Obstacles.kind o with
   | Obstacles.Beam -> (
       match Obstacles.beam_ends o with
       | Some ((x1, y1), (x2, y2)) ->
-          draw_line_ex
-            (Vector2.create x1 y1)
-            (Vector2.create x2 y2)
-            Obstacles.beam_thickness
-            Color.black
+          (* The 48 px beam tile repeated from end to end, turned to the beam's
+             angle, with a 72 px node centered on each end. *)
+          let tile = texture "lasers_zapper/beam_tile_h_1" in
+          let len = Float.hypot (x2 -. x1) (y2 -. y1) in
+          let angle = Float.atan2 (y2 -. y1) (x2 -. x1) *. 180. /. Float.pi in
+          let rec draw_tiles start =
+            if start < len then begin
+              let l = Float.min 48. (len -. start) in
+              let t = (start +. (l /. 2.)) /. len in
+              draw_texture_pro tile
+                (Rectangle.create 0. 0. l 48.)
+                (Rectangle.create
+                   (x1 +. ((x2 -. x1) *. t))
+                   (y1 +. ((y2 -. y1) *. t))
+                   l 48.)
+                (Vector2.create (l /. 2.) 24.)
+                angle Color.white;
+              draw_tiles (start +. 48.)
+            end
+          in
+          draw_tiles 0.;
+          let node = "lasers_zapper/node_1" in
+          draw_sprite node (x1 -. 36.) (y1 -. 36.);
+          draw_sprite node (x2 -. 36.) (y2 -. 36.)
       | None -> ())
   | Obstacles.Missile -> (
       match Obstacles.missile_position o with
       | Some (x, y) ->
-          draw_rectangle
-            (int_of_float x)
-            (int_of_float y)
-            (int_of_float Obstacles.missile_width)
-            (int_of_float Obstacles.missile_height)
-            Color.black
+          draw_sprite "missiles_color/missile_1" x y
       | None -> ())
   | Obstacles.Missile_warning _ -> (
+      (* The "!" sign sits at the right end of the missile's box. *)
       match Obstacles.missile_position o with
       | Some (x, y) ->
-          draw_rectangle_lines
-            (int_of_float x)
-            (int_of_float y)
-            (int_of_float Obstacles.missile_width)
-            (int_of_float Obstacles.missile_height)
-            Color.black
+          let right = x +. Obstacles.missile_width in
+          let cy = y +. (Obstacles.missile_height /. 2.) in
+          draw_sprite "missiles_color/warning_far" (right -. 48.) (cy -. 20.)
       | None -> ())
 
-(* A coin is drawn as an ellipse that narrows and widens to look like it is
-   spinning. Each frame of the spin is a separate case, so a sprite can replace
-   any one of them later. *)
+(* A coin spins through four sprites, one per spin frame. *)
 let draw_coin c =
   let x, y = Coins.position c in
-  let cx = int_of_float x and cy = int_of_float y in
   let r = Coins.radius in
-  let spin_ellipse width =
-    draw_ellipse cx cy (r *. width) r Color.gold;
-    draw_ellipse_lines cx cy (r *. width) r Color.orange
-  in
-  match Coins.frame c with
-  | 0 -> spin_ellipse 1.0 (* facing the camera *)
-  | 1 -> spin_ellipse 0.6 (* turned partway *)
-  | 2 ->
-      (* edge-on: a thin bar *)
-      draw_rectangle (cx - 2) (cy - int_of_float r) 4
-        (2 * int_of_float r) Color.orange
-  | _ -> spin_ellipse 0.6 (* turned partway back *)
+  draw_sprite
+    (Printf.sprintf "coins_gold/coin_%d" (Coins.frame c + 1))
+    (x -. r) (y -. r)
 
+(* The puzzle piece's body is centered 30 px from the left and 42 px from the
+   top of its sprite. *)
 let draw_letter l =
   let x, y = Hump.position l in
-  let half = Hump.size /. 2. in
-  let size = int_of_float Hump.size in
-  draw_rectangle
-    (int_of_float (x -. half)) (int_of_float (y -. half))
-    size size Color.purple;
-  let text = Hump.to_string (Hump.letter l) in
-  let font = 32 in
-  let w = measure_text text font in
-  draw_text text
-    (int_of_float x - (w / 2))
-    (int_of_float y - (font / 2))
-    font Color.white
+  draw_sprite
+    ("letters_hump/letter_" ^ Hump.to_string (Hump.letter l))
+    (x -. 30.) (y -. 42.)
 
+(* The silver suit sprite covers the plain camel. *)
 let draw_suit p =
-  let x, y, w, h = Player.hitbox p in
-  (* Three nested outlines make one thick border. *)
-  List.iter
-    (fun pad ->
-      draw_rectangle_lines
-        (int_of_float x - pad) (int_of_float y - pad)
-        (int_of_float w + (2 * pad)) (int_of_float h + (2 * pad))
-        Color.blue)
-    [ 3; 4; 5 ]
+  let x, y, _, _ = Player.hitbox p in
+  draw_sprite "camel_suit/camel_idle" (x -. 40.) y
 
+(* The HUMP pieces snap together every 33 px, blue once collected. *)
 let draw_hump prog ~suit =
-  let font = 32 and step = 36 in
-  let left = int_of_float World.screen_width - (4 * step) - 20 in
+  let step = 33 in
+  let left = int_of_float World.screen_width - (4 * step) - 34 in
   List.iteri
     (fun i l ->
-      let color = if Hump.has prog l then Color.purple else Color.lightgray in
-      draw_text (Hump.to_string l) (left + (i * step)) 20 font color)
+      let state = if Hump.has prog l then "on" else "off" in
+      draw_sprite
+        (Printf.sprintf "letters_hump/hud_%s_%s" (Hump.to_string l) state)
+        (float_of_int (left + (i * step))) 10.)
     Hump.all_letters;
-  if suit then draw_text "SUIT ON" left 58 20 Color.blue
+  if suit then draw_text "SUIT ON" left 66 20 Color.blue
 
 let draw_stats ~distance ~speed ~score =
   draw_text
@@ -174,4 +174,5 @@ let present () =
   end_drawing ()
 
 let close () =
+  Hashtbl.iter (fun _ t -> unload_texture t) textures;
   close_window ()
