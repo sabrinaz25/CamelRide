@@ -19,6 +19,8 @@ let main () =
   let game = ref (Game.init ~seed:(Random.bits ())) in
   let leaderboard = ref (Leaderboard.load leaderboard_file) in
   let run_recorded = ref false in
+  (* The game waits on the start screen until S is pressed. *)
+  let started = ref false in
   (* When the suit broke and when the camel crashed, for their animations. *)
   let suit_broke_at = ref neg_infinity in
   let crashed_at = ref 0. in
@@ -28,6 +30,9 @@ let main () =
 
     (* Update the game while it is running. *)
     (match Game.status !game with
+     | Game.Running when not !started ->
+         if is_key_pressed Key.S then started := true
+
      | Game.Running ->
          let previous_game = !game in
 
@@ -112,6 +117,8 @@ let main () =
            ~coins:(Game.score !game - int_of_float distance);
          Display.draw_leaderboard !leaderboard;
          Display.draw_restart_prompt ());
+
+    if not !started then Display.draw_start_screen ();
 
     Display.present ()
   done;

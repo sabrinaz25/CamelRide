@@ -283,10 +283,18 @@ let draw_leaderboard leaderboard =
          (Printf.sprintf "%.0f" run.Leaderboard.score)
          run.Leaderboard.date)
 
-(* Below the fifth row. On for half a second (6 frames), off for half. *)
+(* Below the fifth row. *)
 let draw_restart_prompt () =
-  if frame ~count:12 <= 6 then
-    draw_centered "PRESS R TO RESTART" (row_y 5) text_size gray_text
+  draw_centered "PRESS R TO RESTART" (row_y 5) text_size gray_text
+
+(* The title in gold, three times the text size, with the start prompt below
+   it. Both sit around the middle of the darkened screen. *)
+let draw_start_screen () =
+  let w = int_of_float World.screen_width
+  and h = int_of_float World.screen_height in
+  draw_rectangle 0 0 w h dim;
+  draw_centered "CAMELRIDE" ((h / 2) - (3 * text_size)) (3 * text_size) gold_text;
+  draw_centered "PRESS S TO START" ((h / 2) + (2 * gap)) text_size gray_text
 
 let present () =
   end_drawing ()

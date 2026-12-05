@@ -70,3 +70,6 @@ val draw_game_over_overlay : distance:float -> coins:int -> unit
 (** Darkens the screen and shows the distance flown and the coins collected. *)
 
 val draw_restart_prompt : unit -> unit
+
+val draw_start_screen : unit -> unit
+(** Darkens the screen and shows the title and "PRESS S TO START". *)
