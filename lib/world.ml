@@ -31,12 +31,14 @@ type planned = {
 }
 
 (* AF: [{ distance; speed; generated_until; upcoming; rng; next_letter;
-   next_letter_at; letter_rng }] is a run that has scrolled [distance] pixels
+   next_letter_at; letters_placed; letter_rng }] is a run that has scrolled
+   [distance] pixels
    at [speed] pixels/s. The level has been generated up to [generated_until],
    and [upcoming] holds what has been generated but is not yet on screen.
    [rng] produces the rest of the level. The next HUMP letter to place is
    [next_letter], in a chunk of its own once the level reaches
-   [next_letter_at]; [letter_rng] chooses where.
+   [next_letter_at]. [letters_placed] letters have been placed so far, and
+   [letter_rng] chooses where.
 
    RI: [distance >= 0.], [base_speed <= speed <= max_speed], [upcoming] is
    sorted by [at], and every [at] in [upcoming] is [> distance]. *)
@@ -48,6 +50,7 @@ type t = {
   rng : Random.State.t;
   next_letter : letter;
   next_letter_at : float;
+  letters_placed : int;
   letter_rng : Random.State.t;
 }
 
@@ -55,9 +58,9 @@ let screen_width = 1000.
 let screen_height = 640.
 
 (* Tunable constants. Starting guesses; adjust them while playtesting. *)
-let base_speed = 300.
+let base_speed = 240.
 let max_speed = 900.
-let ramp = 0.02 (* speed gained per pixel traveled *)
+let ramp = 0.01 (* speed gained per pixel traveled *)
 let first_spawn = 800.
 let lookahead = 2. *. screen_width
 let margin = 40. (* keep obstacles off the top and bottom edges *)
@@ -65,15 +68,27 @@ let zigzag_after = 1500.
 let slant_after = 2000.
 let corridor_after = 3000.
 let missiles_after = 3000.
+
+(* Missiles keep getting more frequent the farther a run goes, even after the
+   speed stops increasing: every [missile_growth] pixels past
+   [missiles_after], missile waves get more likely and can hold one more
+   missile, up to the caps below. *)
+let missile_growth = 30000.
+let max_extra_weight = 6.
+let max_wave = 6
 let coin_radius = 12.
 let coin_spacing = 40.
 let coin_rush_after = 2000.
 let letter_size = 44.
-let first_letter = 1500.
+let first_letter = 5000. (* about 20 seconds into a run *)
+let letter_clearance = 300. (* empty pixels on each side of a letter *)
 
-(* Distance between one letter and the next, chosen at random in this range *)
-let letter_gap_min = 1800.
-let letter_gap_max = 2800.
+(* Time between one letter and the next, in seconds of flight: a random amount
+   in [letter_gap_min, letter_gap_max], plus [letter_gap_growth] for every
+   letter already placed, so the letters spread out as the run goes on. *)
+let letter_gap_min = 22.
+let letter_gap_max = 30.
+let letter_gap_growth = 5.
 let speed_at d = Float.min max_speed (base_speed +. (ramp *. d))
 
 (* [difficulty speed] is 0. at the start of a run and 1. at max speed. *)
@@ -113,6 +128,7 @@ let init ~seed =
     rng = Random.State.make [| seed |];
     next_letter = H;
     next_letter_at = first_letter;
+    letters_placed = 0;
     letter_rng = Random.State.make [| seed; 4867 |];
   }
 
@@ -180,9 +196,15 @@ let corridor rng ~sec ~d =
     ],
     length +. sec 0.9 )
 
-(* Two or three missiles in a row, three only when the run is fast. *)
-let missile_wave rng ~sec ~d =
-  let n = 2 + Random.State.int rng (if d > 0.5 then 2 else 1) in
+(* How far past [missiles_after] the run is, in units of [missile_growth] *)
+let missile_progress distance =
+  Float.max 0. ((distance -. missiles_after) /. missile_growth)
+
+(* Two or more missiles in a row. Early waves have two; the longest possible
+   wave grows by one every [missile_growth] pixels, up to [max_wave]. *)
+let missile_wave ~distance rng ~sec ~d:_ =
+  let longest = min max_wave (2 + int_of_float (missile_progress distance)) in
+  let n = 2 + Random.State.int rng (longest - 1) in
   let spacing = sec 0.6 in
   let pieces =
     List.init n (fun i ->
@@ -247,12 +269,14 @@ let coin_rush rng ~sec ~d:_ =
 let breather _ ~sec ~d:_ = ([], sec 0.8)
 
 (* An empty stretch with one HUMP letter in the middle, so it can always be
-   reached without flying into an obstacle. *)
+   reached without flying into an obstacle. The space on each side is at least
+   [letter_clearance] pixels, even early in a run when the world is slow. *)
 let letter_chunk rng ~sec letter =
-  let lead_in = sec 0.7 in
+  let lead_in = Float.max letter_clearance (sec 0.7) in
+  let lead_out = Float.max letter_clearance (sec 0.9) in
   let half = letter_size /. 2. in
   let y = rand rng (margin +. half) (screen_height -. margin -. half) in
-  ([ (lead_in, Letter { y; letter }) ], lead_in +. sec 0.9)
+  ([ (lead_in, Letter { y; letter }) ], lead_in +. lead_out)
 
 (* [pick_pattern rng ~distance ~speed] picks a pattern with weights that shift
    toward harder ones as the run goes on, and generates it. [distance] decides
@@ -270,7 +294,10 @@ let pick_pattern rng ~distance ~speed =
       (unlocked zigzag_after (1. +. (2. *. d)), zigzag);
       (unlocked slant_after (1. +. (1.5 *. d)), slant);
       (unlocked corridor_after (0.5 +. (2. *. d)), corridor);
-      (unlocked missiles_after (1. +. (2. *. d)), missile_wave);
+      ( unlocked missiles_after
+          (1. +. (2. *. d)
+          +. Float.min max_extra_weight (missile_progress distance)),
+        missile_wave ~distance );
     ]
   in
   let total = List.fold_left (fun acc (w, _) -> acc +. w) 0. options in
@@ -292,11 +319,16 @@ let rec fill w =
         let chunk =
           letter_chunk w.letter_rng ~sec:(fun s -> s *. w.speed) w.next_letter
         in
-        let gap = rand w.letter_rng letter_gap_min letter_gap_max in
+        let seconds =
+          rand w.letter_rng letter_gap_min letter_gap_max
+          +. (letter_gap_growth *. float_of_int w.letters_placed)
+        in
+        let gap = seconds *. w.speed in
         ( chunk,
           {
             w with
             next_letter = following w.next_letter;
+            letters_placed = w.letters_placed + 1;
             next_letter_at = w.generated_until +. snd chunk +. gap;
           } )
       else (pick_pattern w.rng ~distance:w.generated_until ~speed:w.speed, w)

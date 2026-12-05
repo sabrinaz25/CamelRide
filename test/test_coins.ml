@@ -32,6 +32,21 @@ let tests =
          ( "coins scroll left with the world" >:: fun _ ->
            let x, y = Coins.position (Coins.update (coin 200.) ~speed:300. ~dt:0.5) in
            assert_equal (World.screen_width +. Coins.radius -. 150., 200.) (x, y) );
+         ( "a new coin starts facing the camera" >:: fun _ ->
+           assert_equal 0 (Coins.frame (coin 200.)) );
+         ( "a coin moves through its four spin frames in order" >:: fun _ ->
+           (* 8 frames per second, so each frame lasts 1/8 of a second *)
+           let after t = Coins.frame (Coins.update (coin 200.) ~speed:0. ~dt:t) in
+           assert_equal [ 0; 1; 2; 3; 0 ]
+             (List.map after [ 0.06; 0.19; 0.31; 0.44; 0.56 ]) );
+         ( "the spin frame always stays in range" >:: fun _ ->
+           let rec go c n =
+             if n > 0 then (
+               let f = Coins.frame c in
+               assert_bool "out of range" (f >= 0 && f < Coins.spin_frames);
+               go (Coins.update c ~speed:100. ~dt:0.016) (n - 1))
+           in
+           go (coin 200.) 1000 );
          ( "offscreen coins are removed" >:: fun _ ->
            assert_equal []
              (Coins.update_all [ coin 200. ] ~speed:10_000. ~dt:1.) );

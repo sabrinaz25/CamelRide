@@ -26,6 +26,16 @@ val is_offscreen : t -> bool
 val position : t -> float * float
 (** [position c] returns the center of [c]. *)
 
+val spin_frames : int
+(** The number of frames in a coin's spin animation: 4. *)
+
+val frame : t -> int
+(** [frame c] is which frame of the spin [c] is on, from [0] to
+    [spin_frames - 1]. Frame [0] faces the camera, [1] is turned partway, [2]
+    is edge-on, and [3] is turned partway back. Each coin starts at frame [0]
+    when it spawns and moves through the frames 8 times per second as the
+    world moves. *)
+
 val collect : player:Player.t -> t list -> t list * int
 (** [collect ~player cs] removes every coin that touches the camel's hitbox.
     Returns the coins left and how many were collected. *)

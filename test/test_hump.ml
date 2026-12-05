@@ -33,6 +33,23 @@ let letters seed n =
   in
   go (World.init ~seed) n []
 
+(* [letter_times seed n] runs a world for [n] frames of 0.016 seconds and
+   returns the time in seconds at which each letter appeared. *)
+let letter_times seed n =
+  let rec go w i acc =
+    if i = n then List.rev acc
+    else
+      let w, spawns = World.advance w ~dt:0.016 in
+      let t = float_of_int (i + 1) *. 0.016 in
+      let found =
+        List.filter_map
+          (function World.Letter _ -> Some t | _ -> None)
+          spawns
+      in
+      go w (i + 1) (List.rev_append found acc)
+  in
+  go (World.init ~seed) 0 []
+
 (* Every spawn of a run, with the distance it appeared at *)
 let all_spawns seed n =
   let rec go w n acc =
@@ -96,8 +113,16 @@ let tests =
              ls );
          ( "the first letter comes after the start" >:: fun _ ->
            match letters 2 20_000 with
-           | (d, _) :: _ -> assert_bool "too early" (d >= 1500.)
+           | (d, _) :: _ -> assert_bool "too early" (d >= 5000.)
            | [] -> assert_failure "no letters" );
+         ( "letters spread out as the run goes on" >:: fun _ ->
+           List.iter
+             (fun seed ->
+               match letter_times seed 30_000 with
+               | t1 :: t2 :: t3 :: t4 :: _ ->
+                   assert_bool "later gap not longer" (t4 -. t3 > t2 -. t1)
+               | _ -> assert_failure "fewer than four letters")
+             [ 1; 2; 3 ] );
          ( "letters stay on screen and away from obstacles" >:: fun _ ->
            List.iter
              (fun seed ->

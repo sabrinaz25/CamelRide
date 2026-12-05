@@ -19,7 +19,9 @@ val draw_obstacle : Obstacles.t -> unit
 (** Draws beams, missiles, and missile warnings. *)
 
 val draw_coin : Coins.t -> unit
-(** Draws a coin as a yellow circle with an orange outline. *)
+(** [draw_coin c] draws [c] on its current spin frame ([Coins.frame]): a gold
+    circle with an orange outline, a narrower ellipse, a thin orange bar seen
+    edge-on, then the narrower ellipse again. *)
 
 val draw_letter : Hump.pickup -> unit
 (** [draw_letter l] draws [l] as a purple square with its letter in white. *)

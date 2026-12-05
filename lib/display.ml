@@ -55,15 +55,25 @@ let draw_obstacle o =
             Color.black
       | None -> ())
 
+(* A coin is drawn as an ellipse that narrows and widens to look like it is
+   spinning. Each frame of the spin is a separate case, so a sprite can replace
+   any one of them later. *)
 let draw_coin c =
   let x, y = Coins.position c in
-  let center = Vector2.create x y in
-  draw_circle_v center Coins.radius Color.gold;
-  draw_circle_lines
-    (int_of_float x)
-    (int_of_float y)
-    Coins.radius
-    Color.orange
+  let cx = int_of_float x and cy = int_of_float y in
+  let r = Coins.radius in
+  let spin_ellipse width =
+    draw_ellipse cx cy (r *. width) r Color.gold;
+    draw_ellipse_lines cx cy (r *. width) r Color.orange
+  in
+  match Coins.frame c with
+  | 0 -> spin_ellipse 1.0 (* facing the camera *)
+  | 1 -> spin_ellipse 0.6 (* turned partway *)
+  | 2 ->
+      (* edge-on: a thin bar *)
+      draw_rectangle (cx - 2) (cy - int_of_float r) 4
+        (2 * int_of_float r) Color.orange
+  | _ -> spin_ellipse 0.6 (* turned partway back *)
 
 let draw_letter l =
   let x, y = Hump.position l in
