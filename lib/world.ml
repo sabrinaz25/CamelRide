@@ -31,12 +31,14 @@ type planned = {
 }
 
 (* AF: [{ distance; speed; generated_until; upcoming; rng; next_letter;
-   next_letter_at; letter_rng }] is a run that has scrolled [distance] pixels
+   next_letter_at; letters_placed; letter_rng }] is a run that has scrolled
+   [distance] pixels
    at [speed] pixels/s. The level has been generated up to [generated_until],
    and [upcoming] holds what has been generated but is not yet on screen.
    [rng] produces the rest of the level. The next HUMP letter to place is
    [next_letter], in a chunk of its own once the level reaches
-   [next_letter_at]; [letter_rng] chooses where.
+   [next_letter_at]. [letters_placed] letters have been placed so far, and
+   [letter_rng] chooses where.
 
    RI: [distance >= 0.], [base_speed <= speed <= max_speed], [upcoming] is
    sorted by [at], and every [at] in [upcoming] is [> distance]. *)
@@ -48,6 +50,7 @@ type t = {
   rng : Random.State.t;
   next_letter : letter;
   next_letter_at : float;
+  letters_placed : int;
   letter_rng : Random.State.t;
 }
 
@@ -69,12 +72,15 @@ let coin_radius = 12.
 let coin_spacing = 40.
 let coin_rush_after = 2000.
 let letter_size = 44.
-let first_letter = 1500.
+let first_letter = 5000. (* about 20 seconds into a run *)
 let letter_clearance = 300. (* empty pixels on each side of a letter *)
 
-(* Distance between one letter and the next, chosen at random in this range *)
-let letter_gap_min = 1800.
-let letter_gap_max = 2800.
+(* Time between one letter and the next, in seconds of flight: a random amount
+   in [letter_gap_min, letter_gap_max], plus [letter_gap_growth] for every
+   letter already placed, so the letters spread out as the run goes on. *)
+let letter_gap_min = 22.
+let letter_gap_max = 30.
+let letter_gap_growth = 5.
 let speed_at d = Float.min max_speed (base_speed +. (ramp *. d))
 
 (* [difficulty speed] is 0. at the start of a run and 1. at max speed. *)
@@ -114,6 +120,7 @@ let init ~seed =
     rng = Random.State.make [| seed |];
     next_letter = H;
     next_letter_at = first_letter;
+    letters_placed = 0;
     letter_rng = Random.State.make [| seed; 4867 |];
   }
 
@@ -295,11 +302,16 @@ let rec fill w =
         let chunk =
           letter_chunk w.letter_rng ~sec:(fun s -> s *. w.speed) w.next_letter
         in
-        let gap = rand w.letter_rng letter_gap_min letter_gap_max in
+        let seconds =
+          rand w.letter_rng letter_gap_min letter_gap_max
+          +. (letter_gap_growth *. float_of_int w.letters_placed)
+        in
+        let gap = seconds *. w.speed in
         ( chunk,
           {
             w with
             next_letter = following w.next_letter;
+            letters_placed = w.letters_placed + 1;
             next_letter_at = w.generated_until +. snd chunk +. gap;
           } )
       else (pick_pattern w.rng ~distance:w.generated_until ~speed:w.speed, w)
