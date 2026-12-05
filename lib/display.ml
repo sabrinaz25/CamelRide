@@ -144,7 +144,7 @@ let draw_leaderboard leaderboard =
   else
     scores
     |> List.mapi (fun index run -> (index, run))
-    |> List.filter (fun (index, _) -> index < 6)
+    |> List.filter (fun (index, _) -> index < 5)
     |> List.iter (fun (index, run) ->
          let y = 260 + (index * 32) in
          draw_text
