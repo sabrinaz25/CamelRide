@@ -6,7 +6,8 @@ type orientation =
   | Diagonal_up
   | Diagonal_down
 
-(** A new obstacle for [Obstacles] to create at the right edge of the screen. *)
+(** Something new to create at the right edge of the screen: a beam or missile
+    for [Obstacles], or a coin for [Coins]. *)
 type spawn =
   | Beam of {
       y : float;  (** highest point of the beam *)
@@ -14,6 +15,7 @@ type spawn =
       orientation : orientation;
     }
   | Missile of { y : float  (** height the warning first appears at *) }
+  | Coin of { y : float  (** height of the coin's center *) }
 
 type t
 (** Abstract type of world *)
@@ -23,6 +25,9 @@ val screen_width : float
 
 val screen_height : float
 (** The height of the screen *)
+
+val coin_radius : float
+(** The radius of a coin, in pixels *)
 
 val init : seed:int -> t
 (** [init ~seed] initializes the world with a given random seed. The same seed

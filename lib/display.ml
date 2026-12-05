@@ -52,9 +52,16 @@ let draw_obstacle o =
             Color.black
       | None -> ())
 
-let draw_stats ~distance ~speed =
+let draw_coin c =
+  let x, y = Coins.position c in
+  let center = Vector2.create x y in
+  draw_circle_v center Coins.radius Color.gold;
+  draw_circle_lines (int_of_float x) (int_of_float y) Coins.radius Color.orange
+
+let draw_stats ~distance ~speed ~score =
   draw_text (Printf.sprintf "DISTANCE %05.0f" distance) 20 20 24 Color.black;
-  draw_text (Printf.sprintf "SPEED %03.0f" speed) 20 50 24 Color.black
+  draw_text (Printf.sprintf "SPEED %03.0f" speed) 20 50 24 Color.black;
+  draw_text (Printf.sprintf "SCORE %d" score) 20 80 24 Color.black
 
 let present () = end_drawing ()
 let close () = close_window ()

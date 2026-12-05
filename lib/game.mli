@@ -33,6 +33,12 @@ val world : t -> World.t
 val obstacles : t -> Obstacles.t list
 (** [obstacles game] returns the currently active obstacles. *)
 
+val coins : t -> Coins.t list
+(** [coins game] returns the coins currently on screen. *)
+
+val score : t -> int
+(** [score game] returns how many coins have been collected this run. *)
+
 val collision : t -> Collision.t
 (** [collision game] returns the current collision state. *)
 
@@ -46,6 +52,8 @@ val update : thrusting:bool -> dt:float -> t -> t
     - Creates new obstacles using [Obstacles.of_spawn].
     - Updates the player's physics.
     - Updates existing obstacles using [Obstacles.update_all].
+    - Moves coins and collects the ones the camel touches, adding one to the
+      score for each.
     - Checks for collisions using [Collision.check].
     - Updates the game status if the player dies.
 
