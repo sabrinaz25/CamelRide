@@ -51,6 +51,7 @@ let corridor_after = 3000.
 let missiles_after = 3000.
 let coin_radius = 12.
 let coin_spacing = 40.
+let coin_rush_after = 2000.
 let speed_at d = Float.min max_speed (base_speed +. (ramp *. d))
 
 (* [difficulty speed] is 0. at the start of a run and 1. at max speed. *)
@@ -179,6 +180,34 @@ let coin_chain rng ~sec ~d:_ =
   in
   (pieces, span +. sec 0.7)
 
+(* A long obstacle-free stretch filled with one winding chain of coins. The
+   chain runs in segments that go flat, up, or down at 45 degrees, turning back
+   when it would leave the screen. It starts after a short gap so a missile
+   from the previous chunk has time to clear. *)
+let coin_rush rng ~sec ~d:_ =
+  let lead_in = sec 1.0 in
+  let n = int_of_float (sec (rand rng 4. 6.) /. coin_spacing) in
+  let lo = margin +. coin_radius in
+  let hi = screen_height -. margin -. coin_radius in
+  let new_slope () =
+    coin_spacing *. float_of_int (Random.State.int rng 3 - 1)
+  in
+  let rec build i y slope left acc =
+    if i = n then List.rev acc
+    else
+      let slope, left =
+        if left = 0 then (new_slope (), 4 + Random.State.int rng 5)
+        else (slope, left)
+      in
+      let slope =
+        if y +. slope < lo || y +. slope > hi then -.slope else slope
+      in
+      let piece = (lead_in +. (float_of_int i *. coin_spacing), Coin { y }) in
+      build (i + 1) (y +. slope) slope (left - 1) (piece :: acc)
+  in
+  let pieces = build 0 (rand rng lo hi) 0. 0 [] in
+  (pieces, lead_in +. (float_of_int n *. coin_spacing) +. sec 0.8)
+
 (* An empty stretch so the player can recover. *)
 let breather _ ~sec ~d:_ = ([], sec 0.8)
 
@@ -194,6 +223,7 @@ let pick_pattern rng ~distance ~speed =
       (4. -. (2. *. d), single);
       (1., breather);
       (3.5, coin_chain);
+      (unlocked coin_rush_after 0.6, coin_rush);
       (unlocked zigzag_after (1. +. (2. *. d)), zigzag);
       (unlocked slant_after (1. +. (1.5 *. d)), slant);
       (unlocked corridor_after (0.5 +. (2. *. d)), corridor);

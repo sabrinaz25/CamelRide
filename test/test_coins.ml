@@ -55,6 +55,22 @@ let tests =
                go w (n - 1) (count + coins)
            in
            assert_bool "no coins" (go (World.init ~seed:1) 10_000 0 > 0) );
+         ( "long obstacle-free coin rushes appear" >:: fun _ ->
+           (* Longest run of coin spawns in a row with no beam or missile. *)
+           let rec go w n run best =
+             if n = 0 then best
+             else
+               let w, spawns = World.advance w ~dt:0.016 in
+               let run =
+                 List.fold_left
+                   (fun run s ->
+                     match s with World.Coin _ -> run + 1 | _ -> 0)
+                   run spawns
+               in
+               go w (n - 1) run (max best run)
+           in
+           assert_bool "no coin rush"
+             (go (World.init ~seed:1) 30_000 0 0 >= 25) );
          ( "score starts at zero" >:: fun _ ->
            assert_equal 0 (Game.score (Game.init ~seed:1)) );
        ]
