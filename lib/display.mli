@@ -24,8 +24,7 @@ val draw_coin : Coins.t -> unit
 val draw_stats : distance:float -> speed:float -> score:int -> unit
 (** Draws the current distance, speed, and coin score. *)
 
-val draw_leaderboard :
-  player_name:string -> Leaderboard.t -> unit
+val draw_leaderboard : Leaderboard.t -> unit
 (** Displays a player's run history, ranked by score, and their personal best. *)
 
 val present : unit -> unit

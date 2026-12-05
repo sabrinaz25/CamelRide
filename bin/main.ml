@@ -2,7 +2,6 @@
 open Raylib
 open Camelride
 
-let player_name = "Player"
 let leaderboard_file = "leaderboard.csv"
 
 let current_date () =
@@ -35,7 +34,7 @@ let main () =
              ~dt
              !game;
 
-         (* Save the completed run when the player loses. *)
+         (* Save the score once when the player loses. *)
          if
            Game.status previous_game = Game.Running
            && Game.status !game = Game.Game_over
@@ -47,16 +46,16 @@ let main () =
 
            leaderboard :=
              Leaderboard.add_run !leaderboard
-               ~player_name
                ~score:final_score
                ~date:(current_date ());
 
            Leaderboard.save leaderboard_file !leaderboard;
+
            run_recorded := true
          )
 
      | Game.Game_over ->
-         (* Restart when R is pressed. *)
+         (* Restart the game when R is pressed. *)
          if is_key_pressed Key.R then (
            game := Game.restart ~seed:(Random.bits ()) !game;
            run_recorded := false
@@ -76,14 +75,12 @@ let main () =
       ~speed:(World.speed current_world)
       ~score:(Game.score !game);
 
-    (* Draw the game-over screen on top of gameplay. *)
+    (* Show the leaderboard and restart prompt after game over. *)
     (match Game.status !game with
      | Game.Running -> ()
      | Game.Game_over ->
          Display.draw_game_over_overlay ();
-         Display.draw_leaderboard
-           ~player_name
-           !leaderboard;
+         Display.draw_leaderboard !leaderboard;
          Display.draw_restart_prompt ());
 
     Display.present ()
