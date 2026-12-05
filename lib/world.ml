@@ -4,6 +4,12 @@ type orientation =
   | Diagonal_up
   | Diagonal_down
 
+type letter =
+  | H
+  | U
+  | M
+  | P
+
 type spawn =
   | Beam of {
       y : float;
@@ -12,6 +18,10 @@ type spawn =
     }
   | Missile of { y : float }
   | Coin of { y : float }
+  | Letter of {
+      y : float;
+      letter : letter;
+    }
 
 (* An obstacle that has been generated but not yet released. [at] is the
    distance at which [spawn] appears at the right edge of the screen. *)
@@ -20,10 +30,13 @@ type planned = {
   spawn : spawn;
 }
 
-(* AF: [{ distance; speed; generated_until; upcoming; rng }] is a run that has
-   scrolled [distance] pixels at [speed] pixels/s. The level has been generated
-   up to [generated_until], and [upcoming] holds the obstacles generated but not
-   yet on screen. [rng] produces the rest of the level.
+(* AF: [{ distance; speed; generated_until; upcoming; rng; next_letter;
+   next_letter_at; letter_rng }] is a run that has scrolled [distance] pixels
+   at [speed] pixels/s. The level has been generated up to [generated_until],
+   and [upcoming] holds what has been generated but is not yet on screen.
+   [rng] produces the rest of the level. The next HUMP letter to place is
+   [next_letter], in a chunk of its own once the level reaches
+   [next_letter_at]; [letter_rng] chooses where.
 
    RI: [distance >= 0.], [base_speed <= speed <= max_speed], [upcoming] is
    sorted by [at], and every [at] in [upcoming] is [> distance]. *)
@@ -33,6 +46,9 @@ type t = {
   generated_until : float;
   upcoming : planned list;
   rng : Random.State.t;
+  next_letter : letter;
+  next_letter_at : float;
+  letter_rng : Random.State.t;
 }
 
 let screen_width = 1000.
@@ -52,6 +68,12 @@ let missiles_after = 3000.
 let coin_radius = 12.
 let coin_spacing = 40.
 let coin_rush_after = 2000.
+let letter_size = 44.
+let first_letter = 1500.
+
+(* Distance between one letter and the next, chosen at random in this range *)
+let letter_gap_min = 1800.
+let letter_gap_max = 2800.
 let speed_at d = Float.min max_speed (base_speed +. (ramp *. d))
 
 (* [difficulty speed] is 0. at the start of a run and 1. at max speed. *)
@@ -72,6 +94,16 @@ let beam_width length = function
   | Horizontal -> length
   | Diagonal_up | Diagonal_down -> diagonal_extent length
 
+(* Letters are placed in order H, U, M, P, then again from H, so a missed
+   letter comes back around. *)
+let following = function
+  | H -> U
+  | U -> M
+  | M -> P
+  | P -> H
+
+(* Letters use their own random state, so adding them does not change which
+   obstacle patterns a seed produces. *)
 let init ~seed =
   {
     distance = 0.;
@@ -79,6 +111,9 @@ let init ~seed =
     generated_until = first_spawn;
     upcoming = [];
     rng = Random.State.make [| seed |];
+    next_letter = H;
+    next_letter_at = first_letter;
+    letter_rng = Random.State.make [| seed; 4867 |];
   }
 
 let rand rng lo hi = lo +. Random.State.float rng (hi -. lo)
@@ -211,6 +246,14 @@ let coin_rush rng ~sec ~d:_ =
 (* An empty stretch so the player can recover. *)
 let breather _ ~sec ~d:_ = ([], sec 0.8)
 
+(* An empty stretch with one HUMP letter in the middle, so it can always be
+   reached without flying into an obstacle. *)
+let letter_chunk rng ~sec letter =
+  let lead_in = sec 0.7 in
+  let half = letter_size /. 2. in
+  let y = rand rng (margin +. half) (screen_height -. margin -. half) in
+  ([ (lead_in, Letter { y; letter }) ], lead_in +. sec 0.9)
+
 (* [pick_pattern rng ~distance ~speed] picks a pattern with weights that shift
    toward harder ones as the run goes on, and generates it. [distance] decides
    which patterns are unlocked yet. *)
@@ -244,8 +287,19 @@ let pick_pattern rng ~distance ~speed =
 let rec fill w =
   if w.generated_until >= w.distance +. lookahead then w
   else
-    let pieces, length =
-      pick_pattern w.rng ~distance:w.generated_until ~speed:w.speed
+    let (pieces, length), w =
+      if w.generated_until >= w.next_letter_at then
+        let chunk =
+          letter_chunk w.letter_rng ~sec:(fun s -> s *. w.speed) w.next_letter
+        in
+        let gap = rand w.letter_rng letter_gap_min letter_gap_max in
+        ( chunk,
+          {
+            w with
+            next_letter = following w.next_letter;
+            next_letter_at = w.generated_until +. snd chunk +. gap;
+          } )
+      else (pick_pattern w.rng ~distance:w.generated_until ~speed:w.speed, w)
     in
     let planned =
       pieces
@@ -268,6 +322,7 @@ let advance w ~dt =
         distance;
         speed = speed_at distance;
         rng = Random.State.copy w.rng;
+        letter_rng = Random.State.copy w.letter_rng;
       }
   in
   let ready, later = List.partition (fun p -> p.at <= distance) w.upcoming in
