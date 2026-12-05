@@ -54,6 +54,7 @@ let of_spawn : World.spawn -> t = function
       Beam_at { x = World.screen_width; y; length; orientation }
   | Missile { y } -> Warning { center_y = y; time_left = warning_time }
   | Coin _ -> invalid_arg "Obstacles.of_spawn: coins belong to Coins"
+  | Letter _ -> invalid_arg "Obstacles.of_spawn: letters belong to Hump"
 
 (* Moves [from] toward [target] by at most [step], without overshooting. *)
 let approach ~from ~target ~step =

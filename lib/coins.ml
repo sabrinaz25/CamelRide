@@ -9,7 +9,7 @@ let radius = World.coin_radius
 
 let of_spawn : World.spawn -> t option = function
   | Coin { y } -> Some { x = World.screen_width +. radius; y }
-  | Beam _ | Missile _ -> None
+  | Beam _ | Missile _ | Letter _ -> None
 
 let update c ~speed ~dt = { c with x = c.x -. (speed *. dt) }
 let is_offscreen c = c.x +. radius < 0.

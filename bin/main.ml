@@ -66,7 +66,15 @@ let main () =
 
     List.iter Display.draw_obstacle (Game.obstacles !game);
     List.iter Display.draw_coin (Game.coins !game);
-    Display.draw_player (Game.player !game);
+    List.iter Display.draw_letter (Game.letters !game);
+
+    (* Draw the player, blinking during the grace period after the HUMP suit
+       breaks, with a blue outline while she wears the suit. *)
+    let blink_off =
+      Game.invulnerable !game && int_of_float (get_time () *. 10.) mod 2 = 0
+    in
+    if not blink_off then Display.draw_player (Game.player !game);
+    if Game.has_suit !game then Display.draw_suit (Game.player !game);
 
     let current_world = Game.world !game in
 
@@ -74,6 +82,9 @@ let main () =
       ~distance:(World.distance current_world)
       ~speed:(World.speed current_world)
       ~score:(Game.score !game);
+
+    (* Draw the HUMP mission progress in the top-right corner. *)
+    Display.draw_hump (Game.hump_progress !game) ~suit:(Game.has_suit !game);
 
     (* Show the leaderboard and restart prompt after game over. *)
     (match Game.status !game with

@@ -65,6 +65,42 @@ let draw_coin c =
     Coins.radius
     Color.orange
 
+let draw_letter l =
+  let x, y = Hump.position l in
+  let half = Hump.size /. 2. in
+  let size = int_of_float Hump.size in
+  draw_rectangle
+    (int_of_float (x -. half)) (int_of_float (y -. half))
+    size size Color.purple;
+  let text = Hump.to_string (Hump.letter l) in
+  let font = 32 in
+  let w = measure_text text font in
+  draw_text text
+    (int_of_float x - (w / 2))
+    (int_of_float y - (font / 2))
+    font Color.white
+
+let draw_suit p =
+  let x, y, w, h = Player.hitbox p in
+  (* Three nested outlines make one thick border. *)
+  List.iter
+    (fun pad ->
+      draw_rectangle_lines
+        (int_of_float x - pad) (int_of_float y - pad)
+        (int_of_float w + (2 * pad)) (int_of_float h + (2 * pad))
+        Color.blue)
+    [ 3; 4; 5 ]
+
+let draw_hump prog ~suit =
+  let font = 32 and step = 36 in
+  let left = int_of_float World.screen_width - (4 * step) - 20 in
+  List.iteri
+    (fun i l ->
+      let color = if Hump.has prog l then Color.purple else Color.lightgray in
+      draw_text (Hump.to_string l) (left + (i * step)) 20 font color)
+    Hump.all_letters;
+  if suit then draw_text "SUIT ON" left 58 20 Color.blue
+
 let draw_stats ~distance ~speed ~score =
   draw_text
     (Printf.sprintf "DISTANCE %05.0f" distance)

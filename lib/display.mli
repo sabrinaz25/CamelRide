@@ -21,6 +21,18 @@ val draw_obstacle : Obstacles.t -> unit
 val draw_coin : Coins.t -> unit
 (** Draws a coin as a yellow circle with an orange outline. *)
 
+val draw_letter : Hump.pickup -> unit
+(** [draw_letter l] draws [l] as a purple square with its letter in white. *)
+
+val draw_suit : Player.t -> unit
+(** [draw_suit p] draws a thick blue outline around the camel to show she is
+    wearing the HUMP suit. Call after [draw_player]. *)
+
+val draw_hump : Hump.progress -> suit:bool -> unit
+(** [draw_hump prog ~suit] draws H U M P in the top-right corner, with the
+    collected letters in purple and the rest in light gray, and "SUIT ON" below
+    them while [suit] is [true]. *)
+
 val draw_stats : distance:float -> speed:float -> score:int -> unit
 (** Draws the current distance, speed, and coin score. *)
 
