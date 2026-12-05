@@ -55,9 +55,9 @@ let screen_width = 1000.
 let screen_height = 640.
 
 (* Tunable constants. Starting guesses; adjust them while playtesting. *)
-let base_speed = 300.
+let base_speed = 240.
 let max_speed = 900.
-let ramp = 0.02 (* speed gained per pixel traveled *)
+let ramp = 0.01 (* speed gained per pixel traveled *)
 let first_spawn = 800.
 let lookahead = 2. *. screen_width
 let margin = 40. (* keep obstacles off the top and bottom edges *)
@@ -70,6 +70,7 @@ let coin_spacing = 40.
 let coin_rush_after = 2000.
 let letter_size = 44.
 let first_letter = 1500.
+let letter_clearance = 300. (* empty pixels on each side of a letter *)
 
 (* Distance between one letter and the next, chosen at random in this range *)
 let letter_gap_min = 1800.
@@ -247,12 +248,14 @@ let coin_rush rng ~sec ~d:_ =
 let breather _ ~sec ~d:_ = ([], sec 0.8)
 
 (* An empty stretch with one HUMP letter in the middle, so it can always be
-   reached without flying into an obstacle. *)
+   reached without flying into an obstacle. The space on each side is at least
+   [letter_clearance] pixels, even early in a run when the world is slow. *)
 let letter_chunk rng ~sec letter =
-  let lead_in = sec 0.7 in
+  let lead_in = Float.max letter_clearance (sec 0.7) in
+  let lead_out = Float.max letter_clearance (sec 0.9) in
   let half = letter_size /. 2. in
   let y = rand rng (margin +. half) (screen_height -. margin -. half) in
-  ([ (lead_in, Letter { y; letter }) ], lead_in +. sec 0.9)
+  ([ (lead_in, Letter { y; letter }) ], lead_in +. lead_out)
 
 (* [pick_pattern rng ~distance ~speed] picks a pattern with weights that shift
    toward harder ones as the run goes on, and generates it. [distance] decides
