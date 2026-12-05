@@ -28,6 +28,11 @@ let clear () =
   begin_drawing ();
   clear_background Color.white
 
+(* The hallway image repeats every screen width. *)
+let draw_background ~offset =
+  draw_sprite "background_lab/background" (-.offset) 0.;
+  draw_sprite "background_lab/background" (World.screen_width -. offset) 0.
+
 (* The camel sprite is 120 px wide with the hitbox starting 40 px in. *)
 let draw_player p =
   let x, y, _, _ = Player.hitbox p in

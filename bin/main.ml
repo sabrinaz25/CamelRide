@@ -63,6 +63,8 @@ let main () =
 
     (* Draw the current frame. *)
     Display.clear ();
+    Display.draw_background
+      ~offset:(World.background_offset (Game.world !game));
 
     List.iter Display.draw_obstacle (Game.obstacles !game);
     List.iter Display.draw_coin (Game.coins !game);

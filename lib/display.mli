@@ -12,6 +12,10 @@ val init : unit -> unit
 val clear : unit -> unit
 (** Fills the whole window with white. *)
 
+val draw_background : offset:float -> unit
+(** [draw_background ~offset] draws the lab hallway scrolled left by [offset]
+    pixels. Call right after [clear]. *)
+
 val draw_player : Player.t -> unit
 (** Draws the camel on her jet board at her hitbox. *)
 
