@@ -33,3 +33,7 @@ val present : unit -> unit
 
 val close : unit -> unit
 (** Closes the game window. *)
+
+
+val draw_game_over_overlay : unit -> unit
+val draw_restart_prompt : unit -> unit

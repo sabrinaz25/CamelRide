@@ -35,13 +35,15 @@ let main () =
              ~dt
              !game;
 
-         (* Record the run only once, when the game ends. *)
+         (* Save the completed run when the player loses. *)
          if
            Game.status previous_game = Game.Running
            && Game.status !game = Game.Game_over
            && not !run_recorded
          then (
-           let final_score = float_of_int (Game.score !game) in
+           let final_score =
+             float_of_int (Game.score !game)
+           in
 
            leaderboard :=
              Leaderboard.add_run !leaderboard
@@ -54,8 +56,9 @@ let main () =
          )
 
      | Game.Game_over ->
+         (* Restart when R is pressed. *)
          if is_key_pressed Key.R then (
-           game := Game.init ~seed:(Random.bits ());
+           game := Game.restart ~seed:(Random.bits ()) !game;
            run_recorded := false
          ));
 
@@ -67,28 +70,26 @@ let main () =
     Display.draw_player (Game.player !game);
 
     let current_world = Game.world !game in
-    let distance = World.distance current_world in
-    let speed = World.speed current_world in
 
     Display.draw_stats
-      ~distance
-      ~speed
+      ~distance:(World.distance current_world)
+      ~speed:(World.speed current_world)
       ~score:(Game.score !game);
 
-    (* Display the leaderboard after the run ends. *)
+    (* Draw the game-over screen on top of gameplay. *)
     (match Game.status !game with
      | Game.Running -> ()
      | Game.Game_over ->
-         draw_text "GAME OVER" 350 120 35 Color.red;
-         draw_text "Press R to restart" 350 170 20 Color.black;
-
+         Display.draw_game_over_overlay ();
          Display.draw_leaderboard
            ~player_name
-           !leaderboard);
+           !leaderboard;
+         Display.draw_restart_prompt ());
 
     Display.present ()
   done;
 
   Display.close ()
 
-let () = main ()
+let () =
+  main ()
