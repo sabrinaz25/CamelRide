@@ -43,12 +43,16 @@ let main () =
         Display.draw_obstacle
         (Game.obstacles updated_game);
 
-      (* Draw distance and speed. *)
+      (* Draw all coins. *)
+      List.iter Display.draw_coin (Game.coins updated_game);
+
+      (* Draw distance, speed, and score. *)
       let current_world = Game.world updated_game in
 
       Display.draw_stats
         ~distance:(World.distance current_world)
-        ~speed:(World.speed current_world);
+        ~speed:(World.speed current_world)
+        ~score:(Game.score updated_game);
 
       (* Draw game-over message. *)
       (match Game.status updated_game with

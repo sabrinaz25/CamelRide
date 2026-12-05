@@ -7,6 +7,8 @@ type t = {
   player_state : Player.t;
   world_state : World.t;
   obstacle_list : Obstacles.t list;
+  coin_list : Coins.t list;
+  score : int;
   collision_state : Collision.t;
   game_status : status;
 }
@@ -26,6 +28,8 @@ let init ~seed =
     player_state = player;
     world_state = world;
     obstacle_list = [];
+    coin_list = [];
+    score = 0;
     collision_state = Collision.create ();
     game_status = Running;
   }
@@ -45,6 +49,14 @@ let world game =
 (* Returns the current obstacles. *)
 let obstacles game =
   game.obstacle_list
+
+(* Returns the coins currently on screen. *)
+let coins game =
+  game.coin_list
+
+(* Returns how many coins have been collected this run. *)
+let score game =
+  game.score
 
 (* Returns the current collision state. *)
 let collision game =
@@ -76,15 +88,25 @@ let update ~thrusting ~dt game =
           ~dt
       in
 
-      (* 4. Convert new spawns into obstacles. *)
+      (* 4. Split new spawns into coins and obstacles. *)
+      let spawned_coins = List.filter_map Coins.of_spawn spawns in
       let new_obstacles =
-        List.map Obstacles.of_spawn spawns
+        spawns
+        |> List.filter (function World.Coin _ -> false | _ -> true)
+        |> List.map Obstacles.of_spawn
       in
 
       (* 5. Combine obstacles and remove offscreen ones. *)
       let all_obstacles =
         updated_obstacles @ new_obstacles
         |> List.filter (fun o -> not (Obstacles.is_offscreen o))
+      in
+
+      (* 5b. Move coins, add new ones, and collect any the camel touches. *)
+      let remaining_coins, collected =
+        Coins.update_all game.coin_list ~speed:(World.speed new_world) ~dt
+        @ spawned_coins
+        |> Coins.collect ~player:new_player
       in
 
       (* 6. Check for collisions. *)
@@ -108,6 +130,8 @@ let update ~thrusting ~dt game =
         player_state = new_player;
         world_state = new_world;
         obstacle_list = all_obstacles;
+        coin_list = remaining_coins;
+        score = game.score + collected;
         collision_state = new_collision;
         game_status = new_status;
       }

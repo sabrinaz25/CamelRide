@@ -11,6 +11,7 @@ type spawn =
       orientation : orientation;
     }
   | Missile of { y : float }
+  | Coin of { y : float }
 
 (* An obstacle that has been generated but not yet released. [at] is the
    distance at which [spawn] appears at the right edge of the screen. *)
@@ -48,6 +49,8 @@ let zigzag_after = 1500.
 let slant_after = 2000.
 let corridor_after = 3000.
 let missiles_after = 3000.
+let coin_radius = 12.
+let coin_spacing = 40.
 let speed_at d = Float.min max_speed (base_speed +. (ramp *. d))
 
 (* [difficulty speed] is 0. at the start of a run and 1. at max speed. *)
@@ -152,6 +155,30 @@ let missile_wave rng ~sec ~d =
   in
   (pieces, (float_of_int n *. spacing) +. sec 1.0)
 
+(* A chain of coins: a horizontal line, or a 45-degree line rising or falling
+   from left to right. Coins are placed by their centers. *)
+let coin_chain rng ~sec ~d:_ =
+  let n = 5 + Random.State.int rng 4 in
+  let span = float_of_int (n - 1) *. coin_spacing in
+  let rise =
+    match Random.State.int rng 3 with
+    | 0 -> 0.
+    | 1 -> -.coin_spacing
+    | _ -> coin_spacing
+  in
+  let height = Float.abs rise *. float_of_int (n - 1) in
+  let top =
+    rand rng (margin +. coin_radius)
+      (screen_height -. margin -. coin_radius -. height)
+  in
+  let start = if rise < 0. then top +. height else top in
+  let pieces =
+    List.init n (fun i ->
+        let i = float_of_int i in
+        (i *. coin_spacing, Coin { y = start +. (i *. rise) }))
+  in
+  (pieces, span +. sec 0.7)
+
 (* An empty stretch so the player can recover. *)
 let breather _ ~sec ~d:_ = ([], sec 0.8)
 
@@ -166,6 +193,7 @@ let pick_pattern rng ~distance ~speed =
     [
       (4. -. (2. *. d), single);
       (1., breather);
+      (3.5, coin_chain);
       (unlocked zigzag_after (1. +. (2. *. d)), zigzag);
       (unlocked slant_after (1. +. (1.5 *. d)), slant);
       (unlocked corridor_after (0.5 +. (2. *. d)), corridor);

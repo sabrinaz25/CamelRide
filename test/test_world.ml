@@ -57,7 +57,7 @@ let world_tests =
                  (fun (d, s) ->
                    match s with
                    | World.Missile _ -> assert_bool "early missile" (d > 3000.)
-                   | World.Beam _ -> ())
+                   | World.Beam _ | World.Coin _ -> ())
                  spawns)
              seeds );
          ( "every orientation appears in a long run" >:: fun _ ->
@@ -67,7 +67,7 @@ let world_tests =
                (fun (_, s) ->
                  match s with
                  | World.Beam { orientation; _ } -> orientation = o
-                 | World.Missile _ -> false)
+                 | World.Missile _ | World.Coin _ -> false)
                spawns
            in
            List.iter
@@ -87,7 +87,11 @@ let world_tests =
                          <= World.screen_height)
                    | World.Missile { y } ->
                        assert_bool "missile off screen"
-                         (y >= 0. && y <= World.screen_height))
+                         (y >= 0. && y <= World.screen_height)
+                   | World.Coin { y } ->
+                       assert_bool "coin off screen"
+                         (y -. World.coin_radius >= 0.
+                         && y +. World.coin_radius <= World.screen_height))
                  spawns)
              seeds );
          ( "background offset stays in range" >:: fun _ ->

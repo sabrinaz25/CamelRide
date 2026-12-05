@@ -29,9 +29,12 @@ val draw_obstacle : Obstacles.t -> unit
     - Missile warning: a black outline only, so the player can see it cannot
       hurt the camel yet. *)
 
-val draw_stats : distance:float -> speed:float -> unit
-(** [draw_stats ~distance ~speed] draws the current distance and speed as black
-    text near the top of the window. *)
+val draw_coin : Coins.t -> unit
+(** [draw_coin c] draws [c] as a yellow circle with an orange outline. *)
+
+val draw_stats : distance:float -> speed:float -> score:int -> unit
+(** [draw_stats ~distance ~speed ~score] draws the current distance, speed, and
+    coin score as black text near the top of the window. *)
 
 val present : unit -> unit
 (** [present ()] shows the finished frame Since [clear] appears on screen all at once. Call once at
