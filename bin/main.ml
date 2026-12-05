@@ -82,7 +82,6 @@ let main () =
 
     Display.draw_stats
       ~distance:(World.distance current_world)
-      ~speed:(World.speed current_world)
       ~score:(Game.score !game);
 
     (* Draw the HUMP mission progress in the top-right corner. *)

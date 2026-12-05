@@ -116,16 +116,13 @@ let draw_hump prog ~suit =
     Hump.all_letters;
   if suit then draw_text "SUIT ON" left 66 20 Color.blue
 
-let draw_stats ~distance ~speed ~score =
+let draw_stats ~distance ~score =
   draw_text
     (Printf.sprintf "DISTANCE %05.0f" distance)
-    20 20 24 Color.black;
-  draw_text
-    (Printf.sprintf "SPEED %03.0f" speed)
-    20 50 24 Color.black;
+    20 20 24 Color.white;
   draw_text
     (Printf.sprintf "SCORE %d" score)
-    20 80 24 Color.black
+    20 50 24 Color.white
 
 (* Darken the gameplay screen when the player loses. *)
 let draw_game_over_overlay () =

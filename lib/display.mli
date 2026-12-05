@@ -37,8 +37,8 @@ val draw_hump : Hump.progress -> suit:bool -> unit
     collected letters in blue and the rest in gray, and "SUIT ON" below
     them while [suit] is [true]. *)
 
-val draw_stats : distance:float -> speed:float -> score:int -> unit
-(** Draws the current distance, speed, and coin score. *)
+val draw_stats : distance:float -> score:int -> unit
+(** Draws the current distance and coin score. *)
 
 val draw_leaderboard : Leaderboard.t -> unit
 (** Displays a player's run history, ranked by score, and their personal best. *)
