@@ -32,6 +32,22 @@ val draw_suit : Player.t -> unit
 (** [draw_suit p] draws the camel in the silver HUMP suit. Call after
     [draw_player]. *)
 
+val suit_break_time : float
+(** How long, in seconds, the suit takes to break apart. *)
+
+val draw_suit_break : Player.t -> since:float -> unit
+(** [draw_suit_break p ~since] draws the suit breaking off the camel, [since]
+    seconds after it broke. Use it in place of [draw_player] for
+    [suit_break_time] seconds. *)
+
+val crash_time : float
+(** How long, in seconds, the crash animation lasts. *)
+
+val draw_crash : Player.t -> since:float -> unit
+(** [draw_crash p ~since] draws the crash [since] seconds after it happened: a
+    flash, an explosion, and the camel dropping to the floor. Use it in place of
+    [draw_player] once the game is over. *)
+
 val draw_hump : Hump.progress -> suit:bool -> unit
 (** [draw_hump prog ~suit] draws H U M P in the top-right corner, with the
     collected letters in blue and the rest in gray, and "SUIT ON" below
@@ -52,4 +68,5 @@ val close : unit -> unit
 
 val draw_game_over_overlay : distance:float -> coins:int -> unit
 (** Darkens the screen and shows the distance flown and the coins collected. *)
+
 val draw_restart_prompt : unit -> unit

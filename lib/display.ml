@@ -19,7 +19,8 @@ let draw_sprite name x y =
 
 (* Every animation runs at 12 frames a second. [frame ~count] is the current
    frame of an animation with [count] images, from 1. *)
-let frame ~count = (int_of_float (get_time () *. 12.) mod count) + 1
+let fps = 12.
+let frame ~count = (int_of_float (get_time () *. fps) mod count) + 1
 
 (* [draw_on_line name x cy] draws [name] with its left edge at [x], centered
    up and down on the line [cy]. *)
@@ -134,6 +135,51 @@ let draw_letter l =
 
 (* The silver suit sprites cover the plain camel. *)
 let draw_suit p = draw_camel "camel_suit" p
+
+(* The crash animations count in the same frames as the others, [since]
+   seconds after they started. Each of their images shows for [crash_step]
+   frames. *)
+let crash_step = 2
+let frames_since since = since *. fps
+
+(* Image [k] of a crash animation with [count] images, from 1. *)
+let crash_image ~count since =
+  min count (1 + (int_of_float (frames_since since) / crash_step))
+
+(* [draw_centered_on name (x, y, w, h)] draws [name] centered on that box. *)
+let draw_centered_on name (x, y, w, h) =
+  let t = texture name in
+  draw_sprite name
+    (x +. ((w -. float_of_int (Texture.width t)) /. 2.))
+    (y +. ((h -. float_of_int (Texture.height t)) /. 2.))
+
+(* The suit breaks apart in two images, centered on the camel. *)
+let suit_break_time = float_of_int (2 * crash_step) /. fps
+
+let draw_suit_break p ~since =
+  draw_centered_on
+    (Printf.sprintf "crash/camel_suit_break_%d" (crash_image ~count:2 since))
+    (Player.hitbox p)
+
+(* A one-frame white flash, then the camel falls onto her back over
+   [fall_frames] frames while a three-image explosion plays on her. The end
+   screen comes up after a second. *)
+let fall_frames = 6.
+let crash_time = 1.0
+
+let draw_crash p ~since =
+  let x, y, _, h = Player.hitbox p in
+  let n = frames_since since in
+  if n < 1. then draw_sprite "crash/camel_hit_flash" x y
+  else begin
+    let floor_y = World.screen_height -. Player.height -. h in
+    let fall = Float.min 1. ((n -. 1.) /. fall_frames) in
+    draw_sprite "crash/camel_dead" x (y +. ((floor_y -. y) *. fall))
+  end;
+  if n < float_of_int (3 * crash_step) then
+    draw_centered_on
+      (Printf.sprintf "crash/explosion_%d" (crash_image ~count:3 since))
+      (Player.hitbox p)
 
 (* The HUMP pieces snap together every 33 px, blue once collected. *)
 let draw_hump prog ~suit =

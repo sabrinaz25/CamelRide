@@ -19,6 +19,9 @@ let main () =
   let game = ref (Game.init ~seed:(Random.bits ())) in
   let leaderboard = ref (Leaderboard.load leaderboard_file) in
   let run_recorded = ref false in
+  (* When the suit broke and when the camel crashed, for their animations. *)
+  let suit_broke_at = ref neg_infinity in
+  let crashed_at = ref 0. in
 
   while not (window_should_close () || is_key_pressed Key.Q) do
     let dt = Float.min 0.05 (get_frame_time ()) in
@@ -33,6 +36,9 @@ let main () =
              ~thrusting:(is_key_down Key.Space)
              ~dt
              !game;
+
+         if Game.has_suit previous_game && not (Game.has_suit !game) then
+           suit_broke_at := get_time ();
 
          (* Save the score once when the player loses. *)
          if
@@ -51,6 +57,7 @@ let main () =
 
            Leaderboard.save leaderboard_file !leaderboard;
 
+           crashed_at := get_time ();
            run_recorded := true
          )
 
@@ -75,8 +82,15 @@ let main () =
     let blink_off =
       Game.invulnerable !game && int_of_float (get_time () *. 10.) mod 2 = 0
     in
-    if not blink_off then Display.draw_player (Game.player !game);
-    if Game.has_suit !game then Display.draw_suit (Game.player !game);
+    let since_suit_broke = get_time () -. !suit_broke_at in
+    if Game.status !game = Game.Game_over then
+      Display.draw_crash (Game.player !game) ~since:(get_time () -. !crashed_at)
+    else if since_suit_broke < Display.suit_break_time then
+      Display.draw_suit_break (Game.player !game) ~since:since_suit_broke
+    else begin
+      if not blink_off then Display.draw_player (Game.player !game);
+      if Game.has_suit !game then Display.draw_suit (Game.player !game)
+    end;
 
     let current_world = Game.world !game in
 
@@ -90,6 +104,7 @@ let main () =
     (* Show the leaderboard and restart prompt after game over. *)
     (match Game.status !game with
      | Game.Running -> ()
+     | Game.Game_over when get_time () -. !crashed_at < Display.crash_time -> ()
      | Game.Game_over ->
          (* The score is the distance plus one point per coin. *)
          let distance = World.distance current_world in
