@@ -1,91 +1,103 @@
-open Camelride
+
 open Raylib
+open Camelride
+
+let leaderboard_file = "leaderboard.csv"
+
+let current_date () =
+  let tm = Unix.localtime (Unix.time ()) in
+  Printf.sprintf "%04d-%02d-%02d"
+    (tm.tm_year + 1900)
+    (tm.tm_mon + 1)
+    tm.tm_mday
 
 let main () =
-  (* Initialize the display window. *)
+  Random.self_init ();
+
   Display.init ();
 
-  (* Initialize random seed and game state. *)
-  Random.self_init ();
-  let game = Game.init ~seed:(Random.bits ()) in
+  let game = ref (Game.init ~seed:(Random.bits ())) in
+  let leaderboard = ref (Leaderboard.load leaderboard_file) in
+  let run_recorded = ref false in
 
-  (* Main game loop. *)
-  let rec game_loop game =
-    if not (window_should_close () || is_key_pressed Key.Q) then begin
+  while not (window_should_close () || is_key_pressed Key.Q) do
+    let dt = Float.min 0.05 (get_frame_time ()) in
 
-      (* Get elapsed time since the previous frame. *)
-      let dt = Float.min 0.05 (get_frame_time ()) in
+    (* Update the game while it is running. *)
+    (match Game.status !game with
+     | Game.Running ->
+         let previous_game = !game in
 
-      (* Read jetpack input. *)
-      let thrusting = is_key_down Key.Space in
+         game :=
+           Game.update
+             ~thrusting:(is_key_down Key.Space)
+             ~dt
+             !game;
 
-      (* Update or restart the game. *)
-      let updated_game =
-        match Game.status game with
-        | Game.Running ->
-            Game.update ~thrusting ~dt game
+         (* Save the score once when the player loses. *)
+         if
+           Game.status previous_game = Game.Running
+           && Game.status !game = Game.Game_over
+           && not !run_recorded
+         then (
+           let final_score =
+             float_of_int (Game.score !game)
+           in
 
-        | Game.Game_over ->
-            if is_key_pressed Key.R then
-              Game.restart ~seed:(Random.bits ()) game
-            else
-              game
-      in
+           leaderboard :=
+             Leaderboard.add_run !leaderboard
+               ~score:final_score
+               ~date:(current_date ());
 
-      (* Start drawing this frame. *)
-      Display.clear ();
+           Leaderboard.save leaderboard_file !leaderboard;
 
-      (* Draw player, blinking during the grace period after the HUMP suit
-         breaks, with a blue outline while she wears the suit. *)
-      let blink_off =
-        Game.invulnerable updated_game
-        && int_of_float (get_time () *. 10.) mod 2 = 0
-      in
-      if not blink_off then Display.draw_player (Game.player updated_game);
-      if Game.has_suit updated_game then
-        Display.draw_suit (Game.player updated_game);
+           run_recorded := true
+         )
 
-      (* Draw all active obstacles. *)
-      List.iter
-        Display.draw_obstacle
-        (Game.obstacles updated_game);
+     | Game.Game_over ->
+         (* Restart the game when R is pressed. *)
+         if is_key_pressed Key.R then (
+           game := Game.restart ~seed:(Random.bits ()) !game;
+           run_recorded := false
+         ));
 
-      (* Draw all coins. *)
-      List.iter Display.draw_coin (Game.coins updated_game);
+    (* Draw the current frame. *)
+    Display.clear ();
 
-      (* Draw HUMP letters on screen and the mission progress. *)
-      List.iter Display.draw_letter (Game.letters updated_game);
-      Display.draw_hump
-        (Game.hump_progress updated_game)
-        ~suit:(Game.has_suit updated_game);
+    List.iter Display.draw_obstacle (Game.obstacles !game);
+    List.iter Display.draw_coin (Game.coins !game);
+    List.iter Display.draw_letter (Game.letters !game);
 
-      (* Draw distance, speed, and score. *)
-      let current_world = Game.world updated_game in
+    (* Draw the player, blinking during the grace period after the HUMP suit
+       breaks, with a blue outline while she wears the suit. *)
+    let blink_off =
+      Game.invulnerable !game && int_of_float (get_time () *. 10.) mod 2 = 0
+    in
+    if not blink_off then Display.draw_player (Game.player !game);
+    if Game.has_suit !game then Display.draw_suit (Game.player !game);
 
-      Display.draw_stats
-        ~distance:(World.distance current_world)
-        ~speed:(World.speed current_world)
-        ~score:(Game.score updated_game);
+    let current_world = Game.world !game in
 
-      (* Draw game-over message. *)
-      (match Game.status updated_game with
-       | Game.Running -> ()
-       | Game.Game_over ->
-           draw_text
-             "GAME OVER - Press R to restart"
-             250 300 25 Color.red);
+    Display.draw_stats
+      ~distance:(World.distance current_world)
+      ~speed:(World.speed current_world)
+      ~score:(Game.score !game);
 
-      (* Finish drawing. *)
-      Display.present ();
+    (* Draw the HUMP mission progress in the top-right corner. *)
+    Display.draw_hump (Game.hump_progress !game) ~suit:(Game.has_suit !game);
 
-      (* Continue to the next frame. *)
-      game_loop updated_game
-    end
-  in
+    (* Show the leaderboard and restart prompt after game over. *)
+    (match Game.status !game with
+     | Game.Running -> ()
+     | Game.Game_over ->
+         Display.draw_game_over_overlay ();
+         Display.draw_leaderboard !leaderboard;
+         Display.draw_restart_prompt ());
 
-  game_loop game;
+    Display.present ()
+  done;
 
-  (* Close window when exiting. *)
   Display.close ()
 
-let () = main ()
+let () =
+  main ()

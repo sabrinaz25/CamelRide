@@ -8,7 +8,7 @@ type t = {
   world_state : World.t;
   obstacle_list : Obstacles.t list;
   coin_list : Coins.t list;
-  score : int;
+  score : int;  (* coins collected this run *)
   collision_state : Collision.t;
   game_status : status;
   letter_list : Hump.pickup list;  (* HUMP letters on screen *)
@@ -66,9 +66,9 @@ let obstacles game =
 let coins game =
   game.coin_list
 
-(* Returns how many coins have been collected this run. *)
+(* Score = distance traveled + coins collected. *)
 let score game =
-  game.score
+  int_of_float (World.distance game.world_state) + game.score
 
 (* Returns the current collision state. *)
 let collision game =

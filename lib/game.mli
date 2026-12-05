@@ -37,7 +37,8 @@ val coins : t -> Coins.t list
 (** [coins game] returns the coins currently on screen. *)
 
 val score : t -> int
-(** [score game] returns how many coins have been collected this run. *)
+(** [score game] returns the score of the current run: the distance traveled
+    in pixels, rounded down, plus the number of coins collected. *)
 
 val collision : t -> Collision.t
 (** [collision game] returns the current collision state. *)
