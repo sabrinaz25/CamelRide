@@ -46,8 +46,8 @@ val letters : t -> Hump.pickup list
 (** [letters game] returns the HUMP letters currently on screen. *)
 
 val hump_progress : t -> Hump.progress
-(** [hump_progress game] returns which letters have been collected toward the
-    next suit. *)
+(** [hump_progress game] returns which letters have been collected this run.
+    A collected letter does not appear again in the same run. *)
 
 val has_suit : t -> bool
 (** [has_suit game] is whether Carrie is wearing the HUMP suit. While she is,
@@ -70,8 +70,9 @@ val update : thrusting:bool -> dt:float -> t -> t
     - Updates existing obstacles using [Obstacles.update_all].
     - Moves coins and collects the ones the camel touches, adding one to the
       score for each.
-    - Moves HUMP letters and collects the ones the camel touches. Completing
-      H, U, M and P puts on the suit and starts the letters over.
+    - Moves HUMP letters and collects the ones the camel touches. Letters
+      already collected this run are not spawned again. Completing H, U, M and
+      P puts on the suit, which can happen only once per run.
     - Checks for collisions using [Collision.check]. A hit while wearing the
       suit breaks it and starts a grace period instead of ending the run.
     - Updates the game status if the player dies.

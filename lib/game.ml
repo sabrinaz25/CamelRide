@@ -12,7 +12,7 @@ type t = {
   collision_state : Collision.t;
   game_status : status;
   letter_list : Hump.pickup list;  (* HUMP letters on screen *)
-  hump_progress : Hump.progress;  (* letters collected toward the next suit *)
+  hump_progress : Hump.progress;  (* letters collected this run *)
   suit : bool;  (* whether Carrie is wearing the HUMP suit *)
   grace : float;  (* seconds left where obstacles cannot hurt Carrie *)
 }
@@ -111,7 +111,14 @@ let update ~thrusting ~dt game =
 
       (* 4. Split new spawns into coins, letters and obstacles. *)
       let spawned_coins = List.filter_map Coins.of_spawn spawns in
-      let spawned_letters = List.filter_map Hump.of_spawn spawns in
+      (* A letter already collected this run does not appear again, so once
+         HUMP is complete no more letters appear. *)
+      let spawned_letters =
+        spawns
+        |> List.filter_map Hump.of_spawn
+        |> List.filter (fun l ->
+               not (Hump.has game.hump_progress (Hump.letter l)))
+      in
       let new_obstacles =
         spawns
         |> List.filter (function
@@ -135,8 +142,8 @@ let update ~thrusting ~dt game =
       in
 
       (* 5c. Move letters, add new ones, and collect any the camel touches.
-         Completing HUMP puts on the suit (or keeps it on) and starts the
-         letters over. *)
+         Completing HUMP puts on the suit. This happens once per run, since
+         the letters never reset. *)
       let remaining_letters, new_letters =
         Hump.update_all game.letter_list ~speed:(World.speed new_world)
           ~dt:world_dt
@@ -144,9 +151,9 @@ let update ~thrusting ~dt game =
         |> Hump.collect ~player:new_player
       in
       let progress = Hump.add game.hump_progress new_letters in
-      let suit, progress =
-        if Hump.complete progress then (true, Hump.no_letters)
-        else (game.suit, progress)
+      let suit =
+        game.suit
+        || (Hump.complete progress && not (Hump.complete game.hump_progress))
       in
 
       (* 6. Check for collisions. A hit during the grace period does
