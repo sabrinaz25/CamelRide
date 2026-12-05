@@ -64,4 +64,40 @@ let draw_stats ~distance ~speed ~score =
   draw_text (Printf.sprintf "SCORE %d" score) 20 80 24 Color.black
 
 let present () = end_drawing ()
+
+let draw_leaderboard ~player_name leaderboard =
+  draw_text "PERSONAL LEADERBOARD" 300 80 30 Color.black;
+
+  draw_text
+    (Printf.sprintf "PLAYER: %s" player_name)
+    300 130 22 Color.black;
+
+  (match Leaderboard.personal_best leaderboard player_name with
+   | Some best ->
+       draw_text
+         (Printf.sprintf "PERSONAL BEST: %.0f" best)
+         300 170 22 Color.black
+   | None ->
+       draw_text "PERSONAL BEST: No runs yet"
+         300 170 22 Color.black);
+
+  let scores = Leaderboard.player_scores leaderboard player_name in
+
+  draw_text "RUN HISTORY" 300 230 22 Color.black;
+
+  if scores = [] then
+    draw_text "No completed runs yet!" 300 275 20 Color.black
+  else
+    scores
+    |> List.mapi (fun index run -> (index, run))
+    |> List.filter (fun (index, _) -> index < 8)
+    |> List.iter (fun (index, run) ->
+           let y = 275 + (index * 35) in
+           draw_text
+             (Printf.sprintf
+                "%d. Score: %.0f    Date: %s"
+                (index + 1)
+                run.Leaderboard.score
+                run.Leaderboard.date)
+             300 y 18 Color.black)
 let close () = close_window ()
