@@ -52,8 +52,10 @@ let draw_background ~offset =
 let draw_camel folder p =
   let x, y, _, _ = Player.hitbox p in
   let name =
-    if Player.on_floor p then "camel_idle"
-    else Printf.sprintf "camel_fly_%d" (frame ~count:3)
+    if Player.velocity p<0. then 
+      Printf.sprintf "camel_fly_%d" (frame ~count:3)
+    else 
+      "camel_idle"
   in
   draw_sprite (folder ^ "/" ^ name) x y
 
