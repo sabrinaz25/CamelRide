@@ -294,7 +294,8 @@ let draw_start_screen () =
   and h = int_of_float World.screen_height in
   draw_rectangle 0 0 w h dim;
   draw_centered "CAMELRIDE" ((h / 2) - (3 * text_size)) (3 * text_size) gold_text;
-  draw_centered "PRESS S TO START" ((h / 2) + (2 * gap)) text_size gray_text
+  draw_centered "HOLD SPACE BAR TO FLY UP" ((h / 2) + (2 * gap)) text_size gray_text;
+  draw_centered "PRESS S TO START" ((7 * h/12) + (2 * gap)) text_size gray_text
 
 let present () =
   end_drawing ()
