@@ -29,7 +29,7 @@ The project uses:
 - OUnit2 (automated testing)
 - Unix (executable support)
 
-You need [opam](https://opam.ocaml.org/doc/Install.html) and `git` installed before you start.
+Step 2 installs opam and git. On macOS, you also need [Homebrew](https://brew.sh) installed first.
 
 ## 1. Get the code
 
@@ -221,7 +221,7 @@ Close the game by pressing `Q` or closing the game window.
 | `Library "raylib" not found` / `Unbound module Raylib` | Make sure the CamelRide opam switch is active. Run `eval $(opam env --switch=camelride --set-switch)` and repeat the build. |
 | `Library "ounit2" not found` | Run `opam install . --deps-only --with-test -y` again. |
 | `The current project requires Dune 3.24 or later` | Run `opam install dune -y` and verify the active Dune version with `dune --version`. |
-| Raylib installation fails during compilation | Check that the system dependencies in step 3 are installed, then retry `opam install . --deps-only --with-test -y`. |
+| Raylib installation fails during compilation | Check that the system dependencies in step 2 are installed, then retry `opam install . --deps-only --with-test -y`. |
 | Game window does not open on WSL2 | Make sure WSLg or another supported graphical display environment is available. |
 | `Failed to load texture` or missing image errors | Make sure you are running `dune exec camelride` from the repository root and that the `assets/` folder is present. |
 | Leaderboard does not persist | Make sure the game has permission to write `leaderboard.csv` in the repository root. |
