@@ -4,6 +4,9 @@ type run = {
   date : string;
 }
 
+(* AF: [[r1; ...; rn]] is a leaderboard holding the runs [r1] through [rn],
+   most recently added first.
+   RI: none. *)
 type t = run list
 
 let empty = []
