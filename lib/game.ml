@@ -151,6 +151,11 @@ let update ~thrusting ~dt game =
         |> Hump.collect ~player:new_player
       in
       let progress = Hump.add game.hump_progress new_letters in
+      (* Tell the world, so the next letter only appears once this one is
+         collected. *)
+      let new_world =
+        List.fold_left World.letter_collected new_world new_letters
+      in
       let suit =
         game.suit
         || (Hump.complete progress && not (Hump.complete game.hump_progress))

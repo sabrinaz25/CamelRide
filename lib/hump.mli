@@ -1,6 +1,6 @@
 (** The HUMP mission. The letters H, U, M and P scroll across the screen with
-    the world, and [World] decides when they appear. Collecting all four, in
-    any order, earns Carrie a powered-up suit; [Game] decides what the suit
+    the world, and [World] decides when they appear: one at a time, in order,
+    each repeating until it is collected. Collecting all four earns Carrie a powered-up suit; [Game] decides what the suit
     does. *)
 
 type pickup

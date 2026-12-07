@@ -6,7 +6,7 @@ type orientation =
   | Diagonal_up
   | Diagonal_down
 
-(** The four letters of the HUMP mission, collected in any order. *)
+(** The four letters of the HUMP mission, collected in the order H, U, M, P. *)
 type letter =
   | H
   | U
@@ -51,6 +51,12 @@ val advance : t -> dt:float -> t * spawn list
 (** [advance world ~dt] advances the world state by [dt] seconds, ramping up the
     speed and scheduling new obstacles. Returns obstacles that should appear in
     next frame. *)
+
+val letter_collected : t -> letter -> t
+(** [letter_collected world l] records that the player collected [l]. If [l]
+    is the letter [world] is waiting for, later letter spawns move on to the
+    next letter in HUMP (or stop after P); until then, the same letter keeps
+    being spawned. Any other letter has no effect. *)
 
 val speed : t -> float
 (** [speed world] returns the current speed of the world. *)
