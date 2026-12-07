@@ -6,12 +6,21 @@ These steps take you from a clean machine to a running game. Run every command i
 
 | Platform | Status |
 |---|---|
-| macOS on Apple Silicon | Expected to work; not independently tested for this guide |
-| macOS on Intel | Expected to work; not independently tested |
-| Linux (Ubuntu / Debian) | Expected to work; package names are below |
-| Windows | Use WSL2 (Ubuntu) with a graphical display (WSLg), then follow the Linux steps |
+| macOS | Tested on macOS 26.6 (Tahoe), see below |
+| Linux (Ubuntu / Debian) | Supported; package names are below |
+| Windows | Use WSL2 (Ubuntu) with WSLg for the game window, then follow the Linux steps. WSLg needs Windows 11, or Windows 10 with an up-to-date WSL (`wsl --update` in PowerShell). |
 
-**OCaml version:** OCaml 5.0 or newer is recommended. Dune 3.24 or newer is required.
+**OCaml version:** these instructions install and were tested with OCaml 5.3.0. Dune 3.24 or newer is required.
+
+## Tested setup
+
+These instructions were followed from start to finish on a fresh copy of the code and a fresh opam switch by:
+
+- **Tester:** Suhani Aggarwal (not the author of these instructions)
+- **Operating system:** macOS 26.6 (Tahoe)
+- **OCaml version:** 5.3.0
+- **Dune version:** 3.24.2
+- **Date:** December 6, 2026
 
 The project uses:
 - OCaml
@@ -24,16 +33,52 @@ You need [opam](https://opam.ocaml.org/doc/Install.html) and `git` installed bef
 
 ## 1. Get the code
 
-Clone the repository:
+Unzip the submitted ZIP file, or clone the repository:
 
 ```sh
 git clone https://github.com/sabrinaz25/CamelRide.git
+```
+
+Then move into the project folder (the one containing `dune-project`):
+
+```sh
 cd CamelRide
 ```
 
-## 2. Create a fresh opam switch
+All of the game's images are included in the `assets/` folder, so there is nothing else to download.
 
-A separate switch keeps this project's packages apart from your other OCaml work.
+## 2. Install system dependencies
+
+Raylib requires graphics libraries and a C compiler to build its native components.
+
+**macOS** (with [Homebrew](https://brew.sh)):
+
+```sh
+xcode-select --install
+brew install opam git pkg-config
+```
+
+**Ubuntu / Debian / WSL2:**
+
+```sh
+sudo apt update
+sudo apt install -y build-essential pkg-config opam git \
+  libx11-dev libxrandr-dev libxi-dev libxcursor-dev \
+  libxinerama-dev libgl1-mesa-dev
+```
+
+These packages provide the compiler, opam, graphics headers, and supporting libraries needed by Raylib.
+
+## 3. Set up opam and create a fresh switch
+
+If you have never used opam on this machine, initialize it first (skip this if `opam switch list` already works):
+
+```sh
+opam init -y
+eval $(opam env)
+```
+
+Then create a separate switch for this project, which keeps its packages apart from your other OCaml work:
 
 ```sh
 opam switch create camelride 5.3.0
@@ -59,28 +104,6 @@ eval $(opam env --switch=camelride --set-switch)
 ```
 
 This activates the project's OCaml environment.
-
-## 3. Install system dependencies
-
-Raylib requires graphics libraries and a C compiler to build its native components.
-
-**macOS** (with [Homebrew](https://brew.sh)):
-
-```sh
-xcode-select --install
-brew install opam git pkg-config
-```
-
-**Ubuntu / Debian / WSL2:**
-
-```sh
-sudo apt update
-sudo apt install -y build-essential pkg-config opam git \
-  libx11-dev libxrandr-dev libxi-dev libxcursor-dev \
-  libxinerama-dev libgl1-mesa-dev
-```
-
-These packages provide the compiler, graphics headers, and supporting libraries needed by Raylib.
 
 ## 4. Install the OCaml packages
 
@@ -202,5 +225,4 @@ Close the game by pressing `Q` or closing the game window.
 | Game window does not open on WSL2 | Make sure WSLg or another supported graphical display environment is available. |
 | `Failed to load texture` or missing image errors | Make sure you are running `dune exec camelride` from the repository root and that the `assets/` folder is present. |
 | Leaderboard does not persist | Make sure the game has permission to write `leaderboard.csv` in the repository root. |
-| `Address already in use` | Not applicable; CamelRide does not start a network server. |
 
