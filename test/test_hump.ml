@@ -104,13 +104,41 @@ let tests =
            let p = Hump.add Hump.no_letters World.[ H; H; H; U; M ] in
            assert_bool "complete without P" (not (Hump.complete p));
            assert_bool "missing H" (Hump.has p World.H) );
-         ( "the world spawns letters in the order H, U, M, P" >:: fun _ ->
+         ( "a missed letter repeats until it is collected" >:: fun _ ->
            let ls = List.map snd (letters 1 20_000) in
-           assert_bool "too few letters" (List.length ls >= 5);
-           List.iteri
-             (fun i l ->
-               assert_equal (List.nth Hump.all_letters (i mod 4)) l)
-             ls );
+           assert_bool "too few letters" (List.length ls >= 3);
+           List.iter (fun l -> assert_equal World.H l) ls );
+         ( "collected letters come in the order H, U, M, P, then stop" >:: fun _ ->
+           let rec go w n acc =
+             if n = 0 then List.rev acc
+             else
+               let w, spawns = World.advance w ~dt:0.016 in
+               let found =
+                 List.filter_map
+                   (function World.Letter { letter; _ } -> Some letter | _ -> None)
+                   spawns
+               in
+               let w = List.fold_left World.letter_collected w found in
+               go w (n - 1) (List.rev_append found acc)
+           in
+           assert_equal ~printer:(fun ls -> String.concat "" (List.map Hump.to_string ls))
+             World.[ H; U; M; P ]
+             (go (World.init ~seed:1) 40_000 []) );
+         ( "collecting a letter out of turn does not skip ahead" >:: fun _ ->
+           let w = World.letter_collected (World.init ~seed:1) World.U in
+           let rec first w n =
+             if n = 0 then None
+             else
+               let w, spawns = World.advance w ~dt:0.016 in
+               match
+                 List.find_map
+                   (function World.Letter { letter; _ } -> Some letter | _ -> None)
+                   spawns
+               with
+               | Some l -> Some l
+               | None -> first w (n - 1)
+           in
+           assert_equal (Some World.H) (first w 20_000) );
          ( "the first letter comes after the start" >:: fun _ ->
            match letters 2 20_000 with
            | (d, _) :: _ -> assert_bool "too early" (d >= 5000.)
